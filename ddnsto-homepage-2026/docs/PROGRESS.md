@@ -895,3 +895,19 @@ npm run validate 通过（类型、格式、构建、25 项单元测试）；Pla
 ## 2026-11-27 提交前检查
 
 复核本轮安装教程/响应式样式、容器扫码与独立埋点、链接修正及语言入口隐藏的全部改动。npm run validate 通过（类型、格式、构建、25 项单元测试）；完整 Playwright 桌面/手机回归 135 通过、1 项触屏悬停用例跳过。日志 /tmp/ddnsto-precommit-validate.log、/tmp/ddnsto-precommit-e2e.log。现有 .gitignore 已排除依赖、构建产物、环境文件和临时结果；未删除未跟踪文件，打包对比临时副本保留在 /tmp/ddnsto-bundle-audit-20261127-fea0。当前仓库提交范围不含另一仓库 console-2026 的文档修改；未部署或推送。
+
+## 2026-11-30 线上安装二维码 404 排查
+
+用户报告 web.ddnsto.com 上线后无法显示安装二维码。按截图重放 POST /__install-auth-api/create（JSON 空对象、Origin 与 X-Install-Request 头），两次均返回 HTTP 404、text/plain、404 page not found；本地直接加载同一 server/install-auth.mjs 中间件重放返回 HTTP 200、application/json 且会话 ID 有效，随后关闭测试会话，未输出凭据。前端与中间件路径一致，create 不依赖上游认证，因此当前故障位于正式域名的隔离服务接入链路。尚未读取生产网关或进程配置，不能区分服务漏部署、路由漏配或路径被改写。
+
+验证命令 node --test tests/install-auth-proxy.test.mjs：3/3 通过。未修改业务代码或生产配置；仅诊断记录，无需构建。Browser plugin not available，当前工作区没有项目 Playwright 依赖，本轮采用实际 HTTP 请求和中间件测试，未进行浏览器或真人扫码验收。
+
+下一步按 docs/install-auth/PLAN.md 部署契约托管 server/start.mjs，设置 INSTALL_AUTH_ORIGIN=https://web.ddnsto.com，将同域 /__install-auth-api/ 原路径转发至隔离服务（默认 127.0.0.1:16209），禁止缓存并保留会话头，长轮询超时至少 45 秒。上线后验证 create、二维码展示及真人连续两次扫码；本轮未部署，不将线上故障记为已修复。
+
+## 2026-11-30 官网 AI 安装提示词文档入口修正
+
+按用户转发的修正要求，仅修改本项目 src/content/installMethods.ts 中共用 aiPrompt 的文档入口，将 https://run.ddnsto.com/ddnsto-install/agent/install.md 改为 https://run.ddnsto.com/install.md。Token 占位、正式业务环境、目标设备确认及读取失败停止提示保持原样；其他脚本命令、控制台源码和 ddnsto-static 发布仓库均未改动。
+
+静态产物测试增加新地址存在、旧路径不存在的断言；既有复制交互测试增加新入口的独立文字断言。Node 22.23.4 执行 npm run validate 通过（类型、格式、构建、25/25 测试）；npm run test:e2e -- tests/e2e/install-methods.spec.ts --grep "all commands and AI prompt copy exact text" 桌面/手机 Chromium 2/2 通过，覆盖复制内容、剪贴板失败后的手动字段及异步回调隔离。日志 /tmp/ddnsto-ai-url-validate.log、/tmp/ddnsto-ai-url-e2e.log。
+
+Browser plugin not available，使用项目 Playwright，测试地址 http://127.0.0.1:16208。仅文案地址修改，没有视觉布局变化，未新增截图或执行全站浏览器回归；未实际执行远程安装文档或安装命令。已完成本地默认构建，未更新发布仓库、提交或部署；下一步由既有发布流程构建生产产物并上线。此前线上二维码 404 属于独立问题，本次未修复。

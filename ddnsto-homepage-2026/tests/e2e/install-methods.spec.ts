@@ -102,6 +102,9 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
   await page.locator('#method-ai').click();
   await page.locator('[data-copy-id=ai]').click();
   expect(await page.evaluate(() => (window as any).copied)).toBe(aiPrompt);
+  expect(await page.evaluate(() => (window as any).copied)).toContain(
+    '请完整读取 https://run.ddnsto.com/install.md ，',
+  );
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
