@@ -114,3 +114,5 @@ M6 已实现 /scenarios/[slug]/ 四页和 /devices/[slug]/ 十八页。场景事
 容器令牌入口按最新要求改为 TokenScanDialog.astro / token-scan-dialog.ts 管理的单例原生 dialog。它复用 InstallAuthSession 与独立会话 API，但和脚本命令面板各自持有会话实例；每次打开重新扫码，关闭/导航取消会话、清空显示和手动复制字段，并用版本号隔离二维码绘制和剪贴板的过期回调。该模块不记录原始令牌，不写持久存储，不调用控制台退出接口，不纳入终端命令埋点。
 
 容器令牌埋点使用入口静态 platform/method 枚举，打开时快照；二维码实际展示和首次点击复制分别记 click_token_scan_open / click_token_copy，每次弹窗打开为一轮，重试不重复计数，统一走 analytics.ts 的非阻塞异常隔离。
+
+2026-11-30 补齐扫码发布边界：server/deploy.py 在 Nginx 主机发布独立运行文件、管理 systemd、维护指定 HTTPS vhost 的专用 location，并在本机 HTTP/HTTPS 检查失败时恢复旧配置和进程。工作区官网发布入口先部署及验证扫码再同步静态产物；公共域名失败阻止静态发布。部署器要求 Python >=3.8，官网构建仍使用原 Node 基线。多入口会话固定、正式认证上游及验收限制见 docs/install-auth/DEPLOYMENT.md。尚未部署。

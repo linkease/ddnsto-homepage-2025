@@ -911,3 +911,27 @@ npm run validate 通过（类型、格式、构建、25 项单元测试）；Pla
 静态产物测试增加新地址存在、旧路径不存在的断言；既有复制交互测试增加新入口的独立文字断言。Node 22.23.4 执行 npm run validate 通过（类型、格式、构建、25/25 测试）；npm run test:e2e -- tests/e2e/install-methods.spec.ts --grep "all commands and AI prompt copy exact text" 桌面/手机 Chromium 2/2 通过，覆盖复制内容、剪贴板失败后的手动字段及异步回调隔离。日志 /tmp/ddnsto-ai-url-validate.log、/tmp/ddnsto-ai-url-e2e.log。
 
 Browser plugin not available，使用项目 Playwright，测试地址 http://127.0.0.1:16208。仅文案地址修改，没有视觉布局变化，未新增截图或执行全站浏览器回归；未实际执行远程安装文档或安装命令。已完成本地默认构建，未更新发布仓库、提交或部署；下一步由既有发布流程构建生产产物并上线。此前线上二维码 404 属于独立问题，本次未修复。
+
+## 2026-11-30 官网独立扫码接入分析
+
+根据用户部署说明截图，核对 server/start.mjs、server/install-auth.mjs、前端 api.ts 和工作区 deploy_homepage.sh。现有实现已支持每轮独立扫码、隔离控制台 Cookie；当前官网发布脚本仅构建及同步静态产物，未纳入扫码 Node 进程与专用反代。后续应补齐服务发布、进程托管、同域路由和接口验收。服务固定使用正式 web/sso 上游，INSTALL_AUTH_ORIGIN 只控制浏览器来源；容器场景须注意进程仅监听 127.0.0.1。create 验收必须使用 POST 和 X-Install-Request: 1，不能通过浏览器 GET 判断。
+
+本轮为源码与部署脚本静态分析，未修改业务代码、未运行测试、未请求线上接口或部署；截图中的线上 404 未独立复验。下一步为部署集成及正式域名真人连续扫码、控制台会话保留验收。
+
+## 2026-11-30 独立扫码部署缺口验证与修复
+
+用户要求先验证再修改。使用与浏览器一致的 POST、Origin 和 X-Install-Request 探测，正式 web.ddnsto.com 的 create 连续两次 404，web.toany.net 连续两次 405。通过测试服务器配置登记的 SSH 2233 端口只读核实：16209 未监听、ddnsto-install-auth inactive，HTTPS vhost 没有专用路径，仍为旧官网静态根目录。服务器 Node 为 18.19.0，Python 3.11.2；上线前须提供系统可访问的 Node >=22.23.4。最初使用默认 SSH 22 端口被拒绝，随后按仓库配置使用 2233。未读取或记录账号凭据。
+
+先用真实 Nginx 和 Node 的回归复现静态 POST 405，再补 server/deploy.py：指定官网 origin/vhost 的精确路由接入、Node 版本校验、systemd DynamicUser 托管、release 切换、HTTP/HTTPS create/close 校验和失败恢复。HTTPS 检查连接本机入口但校验公网域名证书；修改范围仅匹配的 HTTPS server，保留控制台 /api/ 与其他站点。部署测试覆盖重复执行、歧义拒绝、真实 HTTP/HTTPS 转发、会话隔离、错误来源、关闭失效、控制台路由保留和 HTTPS 失败回滚。4/4 通过；systemd 回滚测试模拟外部管理命令，未在宿主机安装服务。
+
+工作区 ddns-server/scripts/ops/deploy_homepage.sh 接入扫码部署：缺少目标主机/vhost/Node 配置时预先失败，构建后先部署并校验扫码，再同步静态产物。新增 deploy_homepage_auth.sh 负责仅传输三个必要文件及清理远端暂存；部署目标可独立于网关。Nginx 发布增加拒绝丢失 managed 扫码路由的检查。发布顺序回归及既有官网/Nginx selected 脚本测试均通过；未触碰用户已有测试安装脚本路由修改。
+
+本地独立进程真实连接正式认证上游，create/status/qr/close 均 200，匿名二维码和 event 存在，响应无 Set-Cookie；不输出会话、二维码原文或令牌。没有真人扫码、没有 profile 取令牌、没有业务设备操作。本次未部署或重载任何远端服务，线上 404/405 尚未修复；正式服务器内部配置未检查。部署说明见 docs/install-auth/DEPLOYMENT.md，根 AGENTS/README 与官网架构已同步。
+
+验证：Python 部署回归 4/4；官网认证单元测试由 npm run validate 覆盖。完整 validate 首轮在 docs/ARCHITECTURE.md 格式检查失败，已格式化，最终完整 validate 通过（类型检查 0 errors / 0 warnings、10 个既有 hints；格式、构建及 25/25 单元测试通过），日志 /tmp/ddnsto-auth-validate-20261130.log。首个 validate 误在工作区根运行，随后在本项目根重跑。无 UI 改动，本轮不重复全站视觉测试。待办：准备正确 Node 和实际官网入口发布参数，部署后真人连续扫码、控制台登录保持及微信内验收。
+
+## 2026-11-30 合并远程与本地提交
+
+按用户要求使用 merge 保留双方原始历史：本地 476282a（含 0df11b0 的 AI 安装文档地址修复）与远程 7907f79（独立扫码服务部署及回滚）。合并前建立 backup/main-before-merge-20261130 和 backup/origin-main-before-merge-20261130；唯一冲突为本文件末尾的追加记录，已完整保留两边内容。逐文件比对确认：本地 4 个改动路径、远程 8 个改动路径的内容均保留，非冲突文件与各自原提交完全一致。
+
+使用现有隔离 Node 22.23.4 运行 npm run validate 通过（类型、格式、构建、25/25 单元测试）；python3 -m unittest discover -s tests/deployment -v 通过（4/4）。日志 /tmp/ddnsto-merge-20261130-validate.log、/tmp/ddnsto-merge-20261130-deployment.log。没有改写业务代码，本轮未重复浏览器测试；没有执行部署或推送。后续同步远程可普通 push，无需强推。
