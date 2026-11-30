@@ -44,6 +44,8 @@ test('all installation content is static HTML and has no production reference de
   assert.doesNotMatch(html, /DEMO_TOKEN_NOT_VALID|模拟扫码成功/);
   assert.match(html, /<code><\/code>/);
   assert.ok(!html.includes('https://web.toany.net/i'));
+  assert.ok(html.includes('https://run.ddnsto.com/install.md'));
+  assert.ok(!html.includes('/ddnsto-install/agent/install.md'));
   if (process.env.SITE_ENV !== 'test')
     assert.doesNotMatch(html, /entry-r6|--env test/);
   if (process.env.SITE_ENV !== 'production') assert.match(html, /noindex/);
