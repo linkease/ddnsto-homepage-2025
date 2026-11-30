@@ -2,7 +2,7 @@
 export function getInstallCommandConfig(mode?: string) {
   const test = mode === 'test';
   const base = test
-    ? 'https://web.toany.net/ddnsto-candidates/20261125-0.3.3-entry-r6/ddnsto'
+    ? 'https://web.toany.net/ddnsto-test'
     : 'https://run.ddnsto.com';
   return {
     scriptUrl: `${base}/install.sh`,

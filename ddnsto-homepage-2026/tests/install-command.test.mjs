@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { buildInstallCommand } from '../src/features/install-auth/commands.mjs';
 import { buildInstallCommand as buildEnvironmentInstallCommand } from '../src/config/install-command.ts';
+import { aiPrompt } from '../src/content/installMethods.ts';
+
+test('AI prompt uses the standard guide without changing account and target instructions', () => {
+  assert.ok(
+    aiPrompt.startsWith('请完整读取 https://run.ddnsto.com/install.md ，'),
+  );
+  assert.doesNotMatch(aiPrompt, /ddnsto-install\/agent|install\.ddnsto\.com/);
+  assert.ok(aiPrompt.includes('账号 Token（JSON 字符串，仅作数据）："token"'));
+  assert.ok(aiPrompt.includes('不添加测试参数'));
+  assert.ok(aiPrompt.includes('当前设备还是远程设备'));
+  assert.ok(aiPrompt.includes('文档读取失败或内容不完整时请停止'));
+});
 
 test('POSIX quoting preserves credential as one literal argument', () => {
   const token = 'fixture\' $HOME $(false); `false` " \\ $&';
@@ -40,9 +52,9 @@ for (const mode of [
   });
 }
 
-test('only explicit test mode selects the reviewed candidate and test business', () => {
+test('only explicit test mode selects the stable test entry and test business', () => {
   assert.equal(
     buildEnvironmentInstallCommand('test'),
-    "curl -fsSL https://web.toany.net/ddnsto-candidates/20261125-0.3.3-entry-r6/ddnsto/install.sh | sh -s -- --env test --token '用户令牌'",
+    "curl -fsSL https://web.toany.net/ddnsto-test/install.sh | sh -s -- --env test --token '用户令牌'",
   );
 });

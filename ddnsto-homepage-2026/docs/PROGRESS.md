@@ -1,5 +1,19 @@
 # 开发进度
 
+## 2026-11-30 修正 AI 指南与固定测试入口
+
+官网 `src/content/installMethods.ts` 的 AI 提示词改用 `https://run.ddnsto.com/install.md`，预览、复制和手动复制回退共用该内容。账号 Token 占位、正式业务提示、目标设备确认和文档读取失败停止的要求不变。`src/config/install-command.ts` 的显式 test 构建改用 `https://web.toany.net/ddnsto-test/install.sh`，保留原有 `--env test`；默认及正式构建仍使用 run.ddnsto.com。控制台当前源码已正确，不作重复修改。
+
+用户明确本轮不考虑扫码服务。工作区已有其他扫码迁移改动，因此发布物从已提交基线 `7907f79838ff764bcb5c1ab293961036ccf2fc07` 的隔离归档构建，只叠加本轮两个源码文件及测试；未纳入扫码迁移，未修改或部署扫码服务。隔离目录 `/tmp/ddnsto-homepage-entry.eJSEtj/ddnsto-homepage-2026`，使用 Node 24.14.0、独立 `npm ci`。
+
+回归先红后绿：AI 地址与 test 命令两处断言在修改前失败，修复后命令测试 11/11。隔离目录默认预览 `npm run validate` 通过（类型 0 errors/0 warnings、11 hints，格式、构建、26/26 单元测试）；桌面/手机 Chromium 的 `ai-guide-entry.spec.ts` 共 2/2，验证展示、实际复制文字、剪贴板拒绝时手动回退。最初把完整 validate 用于 production 构建，因已有测试固定要求 noindex 失败，随后按预览 validate 与独立正式构建分开验证；不修改这些已有断言。
+
+test/production 分别构建，检查 HTML 和客户端 JS：指南均为标准地址，test JS 使用固定测试入口且无 r6；production 无测试入口。正式构建参数 `SITE_ENV=production SITE_URL=https://web.ddnsto.com`；`check-seo-production.mjs` 的 23 路由校验通过。最初仅在 HTML 查找测试命令失败，原因是未扫码命令为空，实际模板在 JS，已补充两者检查。
+
+正式产物从上述隔离 `dist/` 更新至工作区 `servers/ddnsto-static/runtime/py-static/`，仅首页 HTML 与 Installation 哈希脚本发生内容变化；旧 Installation 哈希脚本由新文件替代，可从静态仓库原 HEAD 恢复。控制台 app/app/mobile、绑定页、旧站和其他独立入口保持不变。运行影响仅 AI 指南链接更新，发布影响为待同步静态产物；没有远端发布、执行安装或提交。回滚时成套恢复原首页和旧哈希脚本，避免引用不一致。
+
+日志位于 `/tmp/ddnsto-homepage-entry.eJSEtj/validate.log`、`build-test.log`、`build-production.log`。下一步按用户授权提交源码与静态产物并沿既有流程发布；本轮不承担扫码服务后续移除或迁移。
+
 ## 2026-11-25 官网短命令与显式测试构建
 
 将官网安装命令简化为 curl -fsSL 管道形式。src/config/install-command.ts 统一生成命令，由 Astro 配置在构建时注入静态 HTML 与客户端复制代码；展示、剪贴板与手动复制框仍复用 installCommand。默认、缺省、preview、production 使用 run.ddnsto.com/install.sh，不带测试参数；仅 SITE_ENV=test 使用已核验的 20261125-0.3.3-entry-r6 候选并追加 --env test。测试模式不启用生产索引/统计，不改变官网其他控制台链接。
