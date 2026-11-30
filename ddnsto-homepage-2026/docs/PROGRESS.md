@@ -979,3 +979,11 @@ Browser plugin not available，使用项目 Playwright，测试地址 http://127
 通过真实 HTTPS 入口验证 13 项：start 200（确认 _debug 回调状态）、status pending 200、未扫码 redeem 409、错误 proof 410、跨站 Origin 403、cancel 200、取消后 status/redeem 410、重复 cancel 200、无服务密钥直连 SSO 403；原 /api/profile/、公告接口、/wechat/oauth/login/sso/ 均 200。扫码业务接口均无 Set-Cookie 且 Cache-Control=no-store，创建的测试操作已取消。验证脚本未输出二维码原文、proof 或令牌。默认本机 Python 缺 requests，改用既有 /tmp/ddnsto-mgr-py36 环境完成检查。
 
 仍未执行真人微信授权，因此成功兑换安装令牌及控制台 A/扫码 B 的线上验收不标为通过（本地自动化此前已覆盖）。后续更新测试官网或使用开发页连接 web.toany.net 后，可进行真人连续扫码验收。本轮没有发布正式环境。
+
+## 2026-11-30 拉取远端、rebase 与静态产物更新
+
+按用户要求 fetch origin 后将本地两项提交 rebase 到 origin/main 39c5392；重放后为 adeabac、4bc28ae。唯一冲突为本文件末尾的追加记录，保留远端历史合并记录和本地统一扫码/测试部署记录；远端新增 AI 文档地址测试保留。业务实现无冲突。
+
+执行 npm ci、npm run validate 通过（24 项单元测试）；安装方式、安装扫码及令牌弹窗的桌面/移动 Chromium 回归 18/18 通过。以 SITE_ENV=production SITE_URL=https://web.ddnsto.com 构建成功，24 个页面。日志位于 /tmp/homepage-rebase-{install,validate,e2e,production}.log。
+
+使用既有 sync_homepage_root_local，将本项目 dist/ 同步到 servers/ddnsto-static/runtime/py-static/，46 个产物文件逐字节一致。同步前后验证 app、old-app、static、ee、linkease、doc、bind、openwrt-bind、ddnsto-install 下 311 个文件哈希不变；产物含统一 /api/auth/install-scan/ 与正确 AI 文档链接，无旧 /__install-auth-api/。更新前静态仓库提交为 9d1b712，可作为产物回退依据。本次只更新本地静态产物，没有推送或远端部署；正式上线仍须先完成正式后端配置与迁移。
