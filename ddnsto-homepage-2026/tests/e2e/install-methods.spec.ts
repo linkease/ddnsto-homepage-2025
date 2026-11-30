@@ -13,7 +13,7 @@ import {
 test('method keyboard selection, unsupported platform recovery and terminal entries reset scan state', async ({
   page,
 }) => {
-  await page.route('**/__install-auth-api/create', (route) =>
+  await page.route('**/api/auth/install-scan/start/', (route) =>
     route.fulfill({ status: 503, json: {} }),
   );
   const requests: string[] = [];

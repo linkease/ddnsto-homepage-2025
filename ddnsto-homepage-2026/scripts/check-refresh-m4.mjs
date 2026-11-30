@@ -17,33 +17,21 @@ for (const width of [360, 390, 768, 1024, 1440])
     page.on('pageerror', (e) => errors.push(e.message));
     let releaseScan;
     if (i) {
-      let logged = false;
-      await page.route('**/__install-auth-api/**', async (route) => {
-        const action = new URL(route.request().url()).pathname.split('/').pop();
+      await page.route('**/api/auth/install-scan/**', async (route) => {
+        const action = new URL(route.request().url()).pathname
+          .split('/')
+          .filter(Boolean)
+          .pop();
         let json = {};
-        if (action === 'create') {
-          logged = false;
-          json = { id: 'visual-session' };
-        }
-        if (action === 'status')
-          json = {
-            status: logged ? 'logined' : 'not_logined',
-            state: 'fixture',
-          };
-        if (action === 'qr')
-          json = {
-            status: 'not_logined',
-            event_id: 'fixture',
-            image: 'https://example.invalid/qr',
-          };
-        if (action === 'poll') {
+        if (action === 'start')
+          json = { id: 'a'.repeat(32), image: 'https://example.invalid/qr' };
+        if (action === 'status') {
           await new Promise((resolve) => {
             releaseScan = resolve;
           });
-          json = { events: [{ data: { token: 'proof' } }] };
+          json = { status: 'ready' };
         }
-        if (action === 'confirm') logged = true;
-        if (action === 'profile')
+        if (action === 'redeem')
           json = [{ id: 1, token: 'visual-test-fixture' }];
         await route.fulfill({ json });
       });

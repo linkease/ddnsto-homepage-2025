@@ -8,51 +8,39 @@ export async function mockInstallScan(
     missingToken?: boolean;
     emptyPoll?: boolean;
     failPoll?: boolean;
-    failConfirm?: boolean;
     failQr?: boolean;
-    reusedLogin?: boolean;
   } = {},
 ) {
   const calls: string[] = [];
-  const logged = new Set<string>();
+  const proofs = new Map<string, string>();
   let sequence = 0;
-  await page.route('**/__install-auth-api/**', async (route) => {
-    const action = new URL(route.request().url()).pathname.split('/').pop()!;
+  await page.route('**/api/auth/install-scan/**', async (route) => {
+    const action = new URL(route.request().url()).pathname
+      .split('/')
+      .filter(Boolean)
+      .pop()!;
     calls.push(action);
     expect(route.request().headers()['cookie']).toBeUndefined();
-    const id = route.request().headers()['x-install-session'];
+    const data = route.request().postDataJSON();
+    expect(data.proof).toMatch(/^[a-f0-9]{64}$/);
     let result: unknown = {};
     let status = 200;
-    if (action === 'create') result = { id: 'fixture-' + ++sequence };
-    else if (action === 'status')
-      result = {
-        status:
-          logged.has(id) || options.reusedLogin ? 'logined' : 'not_logined',
-        state: 'state-fixture',
-      };
-    else if (action === 'qr') {
+    if (action === 'start') {
+      const id = (++sequence).toString(16).padStart(32, '0');
+      proofs.set(id, data.proof);
       status = options.failQr ? 502 : 200;
-      result = {
-        status: 'not_logined',
-        image: 'https://example.invalid/scan-fixture',
-        event_id: 'fixture',
-      };
-    } else if (action === 'poll') {
-      status = options.failPoll ? 502 : 200;
-      result = {
-        events: options.emptyPoll ? [] : [{ data: { token: 'proof-fixture' } }],
-      };
-    } else if (action === 'confirm') {
-      expect(route.request().postDataJSON()).toEqual({
-        proof: 'proof-fixture',
-      });
-      logged.add(id);
-      status = options.failConfirm ? 502 : 200;
-    } else if (action === 'profile')
-      result = [
-        { id: 1, token: options.missingToken ? '' : TEST_DEVICE_TOKEN },
-      ];
-    else if (action !== 'close') throw new Error('Unexpected endpoint');
+      result = { id, image: 'https://example.invalid/scan-fixture' };
+    } else {
+      expect(proofs.get(data.id)).toBe(data.proof);
+      if (action === 'status') {
+        status = options.failPoll ? 502 : 200;
+        result = { status: options.emptyPoll ? 'pending' : 'ready' };
+      } else if (action === 'redeem') {
+        result = [
+          { id: 1, token: options.missingToken ? '' : TEST_DEVICE_TOKEN },
+        ];
+      } else if (action !== 'cancel') throw new Error('Unexpected endpoint');
+    }
     await route.fulfill({ status, json: result });
   });
   return calls;

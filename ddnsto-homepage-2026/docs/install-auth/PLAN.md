@@ -1,52 +1,47 @@
-# 官网真实扫码登录接入
+# 官网安装扫码：统一认证契约
 
-正式入口 https://web.ddnsto.com/（www 跳转至此），使用正式后端；console-2026 只读。所有实现留在本项目，不执行安装、不创建设备、不部署生产。M1 真人扫码取令牌已通过，M2 首页接入已通过，M3 正式域名及微信内验收尚未开始。
+官网保持纯静态；扫码统一使用现有 little-pony 和 ddns-mgr。原官网 Node 隔离服务、systemd 部署器、专用 16209 端口与部署文档已删除。工作区官网发布恢复静态构建和同步。
 
-## 2026-11-27 最新要求：每次扫码，保留控制台登录
+## 用户行为
 
-用户明确不保留安装入口登录状态，并选择独立临时会话。这取代此前复用已登录账号的方案。不得调用控制台退出登录、删除其 Cookie，或在隔离服务失败时退回共享登录接口。
+每次打开安装命令或令牌弹窗均生成新二维码。控制台已登录 A、官网扫码 B 时，官网返回 B 的安装令牌，控制台和 SSO 浏览器登录不变。网页只保存当前操作的临时证明和最终令牌到内存，关闭、取消、换入口或离开时清理；不轮换设备令牌。
 
-任务树：隔离会话接口 → 首页每次新建 → 成功/取消/超时清理 → 自动化和真实扫码验收 → 正式部署契约。
+## 实现与协议
 
-验收标准：
+浏览器 → 同域 `/api/auth/install-scan/`（ddns-mgr）→ `/wechat/oauth/install-scan/`（little-pony）。现有微信回调识别专用扫码操作并完成身份绑定，不走旧登录 Cookie 或 longpoll 令牌广播。
 
-- 每次获取命令均新建会话，必须获得并扫描新二维码；刷新或再次点击不能复用旧登录。
-- 浏览器认证请求 credentials: omit；既有控制台 Cookie 不上传、不改写，不调用 logout。
-- OAuth proof 仅用于 signal_login；设备令牌仍从该次独立会话的 profile 读取。
-- Cookie 仅存服务端内存；浏览器只有本轮内存会话 ID，不进 URL、日志或持久存储。
-- 成功读取设备令牌即销毁本地隔离会话，取消/错误主动清理，断网或关页清理失败由 240 秒 TTL 兜底。这里销毁的是隔离服务的会话记录及 Cookie，不注销控制台、不撤销设备令牌；上游遗留会话由其自身过期机制处理。
-- 设备令牌仅供当前页面展示/复制；切换平台/方式、清除及离开页面同步清空。
-- 6002 参考服务保持正常，本地官网只运行 16206。
+所有接口为 POST JSON、禁止缓存。浏览器请求 `credentials: omit` 并携带 `X-Install-Request: 1`；业务后端校验来源。操作的 `proof` 是浏览器生成的 32 字节随机值（64 位十六进制），仅通过请求体传输，SSO 数据库只保存 SHA256 摘要。
 
-## 实现边界
+| 动作      | 浏览器请求字段 | 返回                                                |
+| --------- | -------------- | --------------------------------------------------- |
+| `start/`  | `proof`        | `id`、微信二维码内容 `image`                        |
+| `status/` | `id`、`proof`  | `status: pending/ready`，不含账号令牌               |
+| `redeem/` | `id`、`proof`  | `[{id, token}]`，身份来自扫码操作而非当前控制台用户 |
+| `cancel/` | `id`、`proof`  | `{}`，撤销操作并清除账号关联                        |
 
-- server/install-auth.mjs：固定上游的隔离中间件。只允许 create/status/qr/poll/confirm/profile/close；每次 create 用随机 256 位 ID，新建空 Cookie 容器。仅保留业务 sessionid/csrftoken，SSO 请求不携带 Cookie，其响应 Cookie 丢弃；任意浏览器 Cookie 均忽略，响应不含 Set-Cookie。
-- 会话 state、event_id、是否收到扫码事件及登录确认在服务端绑定，不接受任意转发 URL。必须收到扫码事件并核实登录才能读取 profile；只返回 id/token，不转发其他账号资料。每会话串行操作、最多 200 活跃会话、请求体 8KB、上游 35 秒超时；错误不回显上游正文。
-- src/features/install-auth/api.ts、session.ts：每轮创建独立 API 实例，删除已登录免扫码及浏览器 JSONP/CSRF 逻辑；失败不回退共享会话。commands.mjs 和命令 UI 保持原规则。
-- scripts/install-auth-dev.mjs：仅 opt-in 开发服务器挂载同一中间件及诊断页，删除旧 /api/、/__install-sso/ 共享代理。
+SSO 使用 InstallScan 数据表，包含独立 OAuth state、证明摘要、账号关联和有效期，支持现有服务多 worker 共享。每轮有效期 240 秒，前端等待上限 190 秒；兑换后同一 ID/证明可在 30 秒内重试，解决响应丢失；取消后立即不可兑换。状态查询每秒一次。每次创建时清理超过一天的过期记录，未到期且未取消的操作最多 1000 条。
 
-本地运行（项目要求 Node >=22.23.4）：
+业务后端与 SSO 通过仅服务端可见的 `X-Install-Server` 认证。该值不得复用前端可见的旧 KSERVERAUTH 值。SSO 将已绑定账号通过认证的兑换响应交给业务后端，业务后端复用 Player 同步后返回设备令牌；无需增加另一套业务回调地址。失效/取消/证明错误返回 410；尚未扫码时兑换返回 409；容量达到上限返回 429；密钥未配置时业务入口返回 503。
 
-```sh
-INSTALL_AUTH_CHECK=1 npm run dev -- --host 0.0.0.0 --port 16206 --ignore-lock
-```
+## 更新现有后端
 
-人工入口 http://192.168.99.2:16206/#devices 。诊断页 /__install-auth/ 仅供开发，隐藏令牌原文，不进入静态构建。只保留此官网服务，不重新启用 16216。
+1. little-pony 和 ddns-mgr 设置相同的 `INSTALL_SCAN_SERVER_SECRET`，至少 32 个随机字符；空值默认关闭此功能。通过环境或现有私有配置注入，不写入源码。compose-v2 已加入环境变量转发。
+2. ddns-mgr 设置 `INSTALL_SCAN_SSO_ORIGIN` 为对应环境的真实 SSO HTTPS origin。生产通常为 `https://sso.ddnsto.com`，测试使用独立测试 origin 和独立密钥，不能因官网测试构建而自动假定账号环境已切换。
+3. 在 little-pony 执行 `python manage.py migrate wechat_login`，应用 `0011_installscan`；更新并重启现有 SSO 与业务后端。业务后端没有新增表。
+4. 验证既有官网 `/api/` 路由覆盖新接口，再发布官网静态产物。没有新增官网进程、Node 运行时要求或专用反向代理。
 
-## 正式部署契约（M3，尚未部署）
+兼容回滚保留旧控制台登录接口；只回滚官网到独立服务版本会重新依赖已取消的专用接口，因此应回滚到关闭安装扫码的静态版本或同时保持本协议兼容，不能只回滚半条认证链路。新表可保留，不需要破坏性反向迁移。
 
-2026-11-30 已补充可执行部署器、回归测试及工作区发布集成，参见 [部署说明](DEPLOYMENT.md)。以下原始启动契约仍适用；本次尚未部署服务器。
-
-**纯 dist 静态文件已不足以支持独立临时扫码。** 正式环境必须同时部署 server/install-auth.mjs 和 server/start.mjs，并把同域 /__install-auth-api/ 转发到隔离进程。官网正文仍是静态 Astro，不必改变控制台代码或其 /api/ 路由。
+## 本地开发与验证
 
 ```sh
-INSTALL_AUTH_ORIGIN=https://web.ddnsto.com INSTALL_AUTH_PORT=16209 node server/start.mjs
+INSTALL_AUTH_CHECK=1 INSTALL_AUTH_API_ORIGIN=https://web.ddnsto.com npm run dev -- --host 0.0.0.0 --port 16206 --ignore-lock
 ```
 
-此进程默认仅监听 127.0.0.1，由现有 HTTPS 入口反向代理；生产必须由进程管理器托管，不能使用 Astro dev。不启动第二个对用户开放的官网地址。本次仅提供入口与契约，没有修改正式服务器配置，也没有在本地额外启动该进程。
+本地开发代理只转发本协议的四个接口，丢弃浏览器 Cookie 与上游 Set-Cookie。仅在对应环境后端完成更新后才能真人联调。诊断页 `/__install-auth/` 只用于开发，不进入静态产物。普通静态 preview 不提供业务 API。
 
-反向代理仅匹配 /__install-auth-api/，保留 Origin、X-Install-Request 和 X-Install-Session，禁止缓存，长轮询读取超时至少 45 秒。不要记录请求体或会话头；可禁用该 location 的 access log。建议入口配置请求体大小和频率限制。服务不提供 CORS，也不开放任意上游代理。
+官网：`npm run validate`、`npm run test:e2e`、`npx playwright test --config playwright.auth.config.ts`。
 
-会话存于单进程内存：M3 部署须使用单实例，或另行设计会话亲和/共享存储；不可将同一扫码轮次随机分发到不同实例。重启会使未完成二维码失效，用户重新扫码即可。现有仅打包 dist 的发布归档不能单独用于本功能上线，发布流程必须一并纳入 server 文件和运行配置。
+后端回归：little-pony 的 `src/tests/test_wechat_login/test_install_scan.py` 及原扫码/换绑测试；ddns-mgr 的 `tests/test_install_scan.py` 及原 signal_login 测试。隔离 SSO 测试使用 `PYTHONPATH="$PWD:$PWD/tests" python -m pytest tests/test_wechat_login/test_install_scan.py --ds=install_scan_settings`；业务后端使用既有 `--ds=tests.test_transport_catalog.product_settings`。
 
-M3 验收仍需正式域名 HTTPS/反代、真人连续两次扫码取令牌、控制台已登录页保持可用、微信内长按识别、关页及服务重启恢复。自动化模拟与匿名二维码探测不能替代这些实测。
+上线验收仍需真人连续扫码、A/B 账号隔离、首次用户、取消/过期、网络重试及微信内长按识别。自动化 mock 微信 OAuth 不代表真人微信验证通过。

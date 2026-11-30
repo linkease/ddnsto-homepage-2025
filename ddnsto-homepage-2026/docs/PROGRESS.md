@@ -949,3 +949,33 @@ Browser plugin not available，使用项目 Playwright，测试地址 http://127
 按用户要求使用 merge 保留双方原始历史：本地 476282a（含 0df11b0 的 AI 安装文档地址修复）与远程 7907f79（独立扫码服务部署及回滚）。合并前建立 backup/main-before-merge-20261130 和 backup/origin-main-before-merge-20261130；唯一冲突为本文件末尾的追加记录，已完整保留两边内容。逐文件比对确认：本地 4 个改动路径、远程 8 个改动路径的内容均保留，非冲突文件与各自原提交完全一致。
 
 使用现有隔离 Node 22.23.4 运行 npm run validate 通过（类型、格式、构建、25/25 单元测试）；python3 -m unittest discover -s tests/deployment -v 通过（4/4）。日志 /tmp/ddnsto-merge-20261130-validate.log、/tmp/ddnsto-merge-20261130-deployment.log。没有改写业务代码，本轮未重复浏览器测试；没有执行部署或推送。后续同步远程可普通 push，无需强推。
+
+## 2026-11-30 调整方向：官网复用统一扫码认证
+
+用户明确要求取消为官网新增独立扫码服务，先分析需求及现有后端。核对 little-pony 的 wechat_sso_state/LoginQRCode/微信回调、ddns-mgr 的 login_status/signal_login/Player 同步，以及 console-2026 实际 features/auth/api.ts：现有链路会复用 Cookie 登录态，无法直接同时满足每次新扫码与控制台登录保持。官网实际需要扫码授权获取安装令牌，建议在统一 SSO 与业务后端增加与浏览器登录态分离的短期操作，官网继续静态发布。完整依据、接口设计建议、改动及验收边界见 docs/install-auth/UNIFIED-AUTH-ANALYSIS.md。当前未发现可直接复用的通用一次性 ticket 换设备令牌接口，不把旧 ExpireLoginToken 或门户域名导入权限当成此能力。
+
+此前独立 Node 服务及强制发布步骤已提交但不再作为推荐上线方案；尚未删除，等待按统一方案实施时整体替换。本轮仅源码分析与文档记录，未改业务/部署代码，未运行测试或进行远端部署。
+
+## 2026-11-30 统一扫码实施，移除独立官网服务
+
+按用户要求替换旧方案：官网改用同域 `/api/auth/install-scan/{start,status,redeem,cancel}/`；ddns-mgr 对接现有 little-pony，后者用新增 InstallScan 表存储短期扫码授权，复用微信回调但不建立或替换浏览器登录态。每轮使用独立 OAuth state 和浏览器内存证明，服务间使用独立私密密钥。状态查询不返回账号令牌；兑换复用业务 Player 同步，同一证明允许 30 秒内重试，取消立即失效。补充首次扫码且 unionid 缺失时不得误关联其他空 unionid 用户的回归。
+
+删除旧 docs/install-auth/DEPLOYMENT.md、server 下独立进程与部署器、部署器测试、ddns-server 的 deploy_homepage_auth 脚本及其测试；官网发布恢复静态构建同步，移除 Nginx 的旧专用路由保护。开发代理只转发统一协议，丢弃 Cookie。当前契约、现有后端配置及发布顺序改记于 docs/install-auth/PLAN.md，根 AGENTS/README 同步。上面历史记录中独立 Node 服务、16209 端口、运行时 Node 升级和旧部署文档要求均已失效。
+
+后端验证：Python 3.6 / Django 2.2 环境中，little-pony 新扫码、既有 SSO 登录和微信换绑共 29 项通过；ddns-mgr 新扫码与既有 signal_login 共 8 项通过。测试覆盖登录 A 扫码 B 的身份隔离、无 Set-Cookie、错误证明、过期、取消、兑换重试、迟到与重复 OAuth 回调。额外尝试 Django 1.11：全量 URL 导入被既有 marketing_charts/urls.py 使用 django.urls.path 阻断，不能宣称 1.11 全项目验证通过；未修改生产依赖或无关模块。官网/Nginx selected 发布脚本回归通过。
+
+本次未部署远端、未迁移生产数据库、未生成或写入生产密钥、未执行真人微信扫码。上线须先更新现有 little-pony 与 ddns-mgr、注入相同 INSTALL_SCAN_SERVER_SECRET、按环境设置 INSTALL_SCAN_SSO_ORIGIN 并执行 SSO 0011_installscan 迁移，再更新官网静态产物并真人验收。没有新增官网服务。
+
+官网最终验证：`npm run validate` 通过（类型检查 0 errors / 0 warnings、11 个 hints，格式、构建和 24 项单元测试通过）；`npm run test:e2e` 最终 137 passed / 1 skipped。认证专项 Chromium 首轮通过，Firefox 首轮因浏览器未安装失败，安装后 Firefox 6/6 通过，合计覆盖 18 项认证用例。完整浏览器首轮曾发现两项测试仍断言旧 create 动作，改为 start 后专项 8/8 和全套回归均通过。日志：/tmp/unified-homepage-final.log、/tmp/unified-e2e-final.log、/tmp/unified-auth-firefox.log、/tmp/unified-sso-regression.log、/tmp/unified-mgr-final.log。保留工作区其他并行修改，未提交或发布本轮改动。
+
+## 2026-11-30 测试环境统一扫码后端发布与验证
+
+用户授权更新测试服务器后端。只读确认 web.toany.net 的 /api/ 经 tx-nj-02 转发至 tx-nj-08 的 ddnsmgr-web，/wechat/ 经 sso.toany.net 转发至同机 little-pony-release-web。两个现有容器实际均为 Django 2.2.28；SSO 使用 SQLite 和 pony_sessionid。未新增服务、未更新官网静态文件、未触碰正式后端。
+
+在 tx-nj-08 的 /home/build/ddnsto/projects/{little-pony,ddns-mgr} 定向应用本轮 10 个源码文件的增量补丁，保留远端既有 settings 差异。发布前 git apply --check 通过；发布后两个补丁 reverse --check 通过，9 个文件与本地哈希一致，settings.py 的既有 TCP_QUOTA_GRACE_SECONDS 差异保留。原 little-pony .git 指针失效，改在 /tmp 使用指定绝对目标目录检查/应用补丁，未修改 Git 元数据。
+
+备份位于测试服务器 /home/build/apps/unified-install-scan/backups/20261130T104037Z，包含变更前源码、私有配置、在线 SQLite 一致性快照及迁移/重启日志。测试专用随机密钥只生成并写入服务器两套 local_settings.py；ddns-mgr 的 INSTALL_SCAN_SSO_ORIGIN 指向 https://sso.toany.net。执行 SSO migrate wechat_login，0011_installscan 已标记应用；重启 little-pony-release-web、ddnsmgr-web、ddnsmgr-worker，运行状态正常且 RestartCount=0。
+
+通过真实 HTTPS 入口验证 13 项：start 200（确认 _debug 回调状态）、status pending 200、未扫码 redeem 409、错误 proof 410、跨站 Origin 403、cancel 200、取消后 status/redeem 410、重复 cancel 200、无服务密钥直连 SSO 403；原 /api/profile/、公告接口、/wechat/oauth/login/sso/ 均 200。扫码业务接口均无 Set-Cookie 且 Cache-Control=no-store，创建的测试操作已取消。验证脚本未输出二维码原文、proof 或令牌。默认本机 Python 缺 requests，改用既有 /tmp/ddnsto-mgr-py36 环境完成检查。
+
+仍未执行真人微信授权，因此成功兑换安装令牌及控制台 A/扫码 B 的线上验收不标为通过（本地自动化此前已覆盖）。后续更新测试官网或使用开发页连接 web.toany.net 后，可进行真人连续扫码验收。本轮没有发布正式环境。

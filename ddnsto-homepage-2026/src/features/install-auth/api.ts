@@ -1,81 +1,67 @@
-/** Installation authentication uses a fresh, cookie-free isolated server session. */
-export interface LoginStatus {
-  status?: string;
-  state?: string;
-}
-export interface OauthQr {
-  status?: string;
-  image?: string;
-  event_id?: string;
-}
-export interface PollResponse {
-  events?: unknown;
-  timeout?: unknown;
-}
+/** The existing business API owns scan grants; browser login cookies are not used. */
 export interface DeviceProfile {
   id: number;
   token?: string;
 }
 export interface InstallAuthApi {
+  image: string;
   close(): void;
-  status(signal: AbortSignal): Promise<LoginStatus>;
-  qr(state: string, signal: AbortSignal): Promise<OauthQr>;
-  poll(eventId: string, signal: AbortSignal): Promise<PollResponse>;
-  confirm(state: string, proof: string, signal: AbortSignal): Promise<void>;
-  profile(signal: AbortSignal): Promise<DeviceProfile[]>;
+  poll(signal: AbortSignal): Promise<{ status: 'pending' | 'ready' }>;
+  redeem(signal: AbortSignal): Promise<DeviceProfile[]>;
 }
-
 export type InstallAuthFactory = (
   signal: AbortSignal,
 ) => Promise<InstallAuthApi>;
 
 export function createInstallAuthApi(): InstallAuthFactory {
   return async (signal) => {
-    const request = async <T>(
-      action: string,
-      currentSignal?: AbortSignal,
-      id?: string,
-      body = {},
-    ) => {
-      const response = await fetch('/__install-auth-api/' + action, {
+    // getRandomValues also works on the LAN HTTP development entry.
+    const proof = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+      .map((value) => value.toString(16).padStart(2, '0'))
+      .join('');
+    let id: string | undefined;
+    const request = async <T>(action: string, currentSignal?: AbortSignal) => {
+      const response = await fetch('/api/auth/install-scan/' + action + '/', {
         method: 'POST',
         credentials: 'omit',
         cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
           'X-Install-Request': '1',
-          ...(id ? { 'X-Install-Session': id } : {}),
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ proof, ...(id ? { id } : {}) }),
         signal: currentSignal
-          ? AbortSignal.any([currentSignal, AbortSignal.timeout(40_000)])
+          ? AbortSignal.any([currentSignal, AbortSignal.timeout(25_000)])
           : AbortSignal.timeout(5_000),
-        keepalive: action === 'close',
+        keepalive: action === 'cancel',
       });
-      if (!response.ok)
-        throw new Error(
-          response.status === 410
-            ? '二维码已过期，请重新扫码'
-            : '扫码服务请求失败，请重试',
-        );
+      if (!response.ok) {
+        if (response.status === 410)
+          throw new DOMException('二维码已过期，请重新扫码', 'TimeoutError');
+        throw new Error('扫码服务请求失败，请重试');
+      }
       return (await response.json()) as T;
     };
-    const { id } = await request<{ id: string }>('create', signal);
+    const created = await request<{ id: string; image: string }>(
+      'start',
+      signal,
+    );
+    id = created.id;
     let closed = false;
+    const close = () => {
+      if (closed || !id) return;
+      closed = true;
+      void request('cancel').catch(() => {});
+    };
+    if (!/^[a-f0-9]{32}$/.test(id) || !created.image) {
+      close();
+      throw new Error('二维码数据不完整，请重试');
+    }
     return {
-      close: () => {
-        if (closed) return;
-        closed = true;
-        // A successful profile response already destroys the server session.
-        void request('close', undefined, id).catch(() => {});
-      },
-      status: (signal) => request<LoginStatus>('status', signal, id),
-      qr: (_state, signal) => request<OauthQr>('qr', signal, id),
-      poll: (_event, signal) => request<PollResponse>('poll', signal, id),
-      confirm: async (_state, proof, signal) => {
-        await request('confirm', signal, id, { proof });
-      },
-      profile: (signal) => request<DeviceProfile[]>('profile', signal, id),
+      image: created.image,
+      close,
+      poll: (signal) => request('status', signal),
+      redeem: (signal) => request('redeem', signal),
     };
   };
 }

@@ -22,14 +22,14 @@ const events = (page: Page) =>
   );
 async function controlledPoll(page: Page) {
   let finish: ((success: boolean) => void) | undefined;
-  await page.route('**/__install-auth-api/poll', async (route) => {
+  await page.route('**/api/auth/install-scan/status/', async (route) => {
     const success = await new Promise<boolean>((resolve) => {
       finish = resolve;
     });
     await route
       .fulfill({
         status: success ? 200 : 502,
-        json: { events: [{ data: { token: 'proof-fixture' } }] },
+        json: { status: 'ready' },
       })
       .catch(() => {});
   });

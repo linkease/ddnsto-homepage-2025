@@ -6,33 +6,6 @@ export type AuthState =
   | { phase: 'authenticated' }
   | { phase: 'error'; message: string };
 
-function proofFrom(payload: unknown): string {
-  if (typeof payload === 'string') {
-    try {
-      return proofFrom(JSON.parse(payload));
-    } catch {
-      return payload;
-    }
-  }
-  if (Array.isArray(payload)) {
-    for (const item of payload) {
-      const proof = proofFrom(item);
-      if (proof) return proof;
-    }
-  } else if (payload && typeof payload === 'object') {
-    if ('data' in payload) return proofFrom(payload.data);
-    if ('token' in payload && typeof payload.token === 'string')
-      return payload.token;
-  }
-  return '';
-}
-function eventsPresent(events: unknown) {
-  return Array.isArray(events)
-    ? events.length > 0
-    : typeof events === 'string'
-      ? Boolean(events.trim())
-      : Boolean(events);
-}
 function delay(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     signal.throwIfAborted();
@@ -48,7 +21,7 @@ function delay(ms: number, signal: AbortSignal) {
   });
 }
 
-/** Owns one scan cycle. Raw account token is private memory, never in UI state. */
+/** One fresh authorization; it never establishes or replaces a browser login. */
 export class InstallAuthSession {
   private controller?: AbortController;
   private token: string | null = null;
@@ -71,117 +44,72 @@ export class InstallAuthSession {
     const controller = new AbortController();
     this.controller = controller;
     const signal = controller.signal;
-    // A cycle must expire even when the server repeatedly returns immediate empty results.
     const deadline = setTimeout(
       () => controller.abort(new DOMException('Expired', 'TimeoutError')),
       190_000,
     );
     const emit = (state: AuthState) => {
       signal.throwIfAborted();
+      if (this.controller !== controller)
+        throw new DOMException('Stale', 'AbortError');
       this.onState(state);
     };
     let api: InstallAuthApi | undefined;
     try {
       emit({ phase: 'loading' });
       api = await this.open(signal);
-      signal.throwIfAborted();
-      const status = await api.status(signal);
-      signal.throwIfAborted();
-      if (status.status !== 'not_logined' || !status.state)
-        throw new Error('登录状态异常，请重试');
-      const state = status.state;
-      const qr = await api.qr(state, signal);
-      signal.throwIfAborted();
-      if (qr.status !== 'not_logined')
-        throw new Error('需要重新扫码，请刷新二维码');
-      if (!qr.image || !qr.event_id)
-        throw new Error('二维码数据不完整，请重试');
-      emit({ phase: 'scanning', qrValue: qr.image });
-      for (let count = 0; count < 6; count++) {
-        let response;
+      emit({ phase: 'scanning', qrValue: api.image });
+      while (true) {
+        const result = await api.poll(signal);
+        signal.throwIfAborted();
+        if (result.status === 'ready') break;
+        if (result.status !== 'pending')
+          throw new Error('扫码状态异常，请重试');
+        await delay(1000, signal);
+      }
+      emit({ phase: 'syncing' });
+      // The backend permits same-proof retries for 30s after the first redemption.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let profiles;
         try {
-          response = await api.poll(qr.event_id, signal);
-        } catch {
+          profiles = await api.redeem(signal);
+        } catch (error) {
           signal.throwIfAborted();
-          // A successful scan may have established the session despite a polling failure.
-          if ((await api.status(signal)).status === 'logined') {
-            await this.complete(signal, emit, api);
-            return;
-          }
-          throw new Error('扫码状态读取失败，请刷新二维码');
+          if (error instanceof DOMException && error.name === 'TimeoutError')
+            throw error;
+          if (attempt === 2) throw error;
+          await delay(500, signal);
+          continue;
         }
         signal.throwIfAborted();
-        const proof = proofFrom(response.events);
-        if (proof || eventsPresent(response.events)) {
-          emit({ phase: 'syncing' });
-          if (proof) {
-            try {
-              await api.confirm(state, proof, signal);
-            } catch {
-              signal.throwIfAborted();
-            } // login_status is authoritative, as in console-2026.
-          }
-          for (let attempt = 0; attempt < 8; attempt++) {
-            signal.throwIfAborted();
-            if ((await api.status(signal)).status === 'logined') {
-              await this.complete(signal, emit, api);
-              return;
-            }
-            await delay(500, signal);
-          }
-          throw new Error('扫码后登录状态未同步，请刷新二维码');
-        }
-        // Avoid a hot loop when the long-poll server returns immediately.
-        await delay(500, signal);
-      }
-      if ((await api.status(signal)).status === 'logined')
-        await this.complete(signal, emit, api);
-      else emit({ phase: 'expired' });
-    } catch (error) {
-      if (this.controller !== controller) return;
-      this.token = null;
-      if (signal.aborted) {
-        if (signal.reason?.name === 'TimeoutError')
-          this.onState({ phase: 'expired' });
-        return;
-      }
-      // Never expose backend response bodies (which can contain credentials).
-      this.onState({
-        phase: 'error',
-        message: error instanceof Error ? error.message : '认证失败，请重试',
-      });
-    } finally {
-      clearTimeout(deadline);
-      api?.close();
-    }
-  }
-  private async complete(
-    signal: AbortSignal,
-    emit: (state: AuthState) => void,
-    api: InstallAuthApi,
-  ) {
-    emit({ phase: 'syncing' });
-    for (let attempt = 0; attempt < 8; attempt++) {
-      signal.throwIfAborted();
-      let profiles;
-      try {
-        profiles = await api.profile(signal);
-      } catch {
-        signal.throwIfAborted();
-      }
-      signal.throwIfAborted();
-      const profile = Array.isArray(profiles) ? profiles[0] : undefined;
-      if (
-        profile?.id &&
-        typeof profile.token === 'string' &&
-        profile.token.trim()
-      ) {
+        const profile = Array.isArray(profiles) ? profiles[0] : undefined;
+        if (
+          !profile?.id ||
+          typeof profile.token !== 'string' ||
+          !profile.token.trim()
+        )
+          throw new Error('扫码已完成，但未取得设备令牌，请重试');
         this.token = profile.token.trim();
         emit({ phase: 'authenticated' });
         return;
       }
-      await delay(500, signal);
+    } catch (error) {
+      if (this.controller !== controller) return;
+      this.token = null;
+      if (
+        signal.reason?.name === 'TimeoutError' ||
+        (error instanceof DOMException && error.name === 'TimeoutError')
+      ) {
+        this.onState({ phase: 'expired' });
+      } else if (!signal.aborted) {
+        this.onState({
+          phase: 'error',
+          message: error instanceof Error ? error.message : '认证失败，请重试',
+        });
+      }
+    } finally {
+      clearTimeout(deadline);
+      api?.close();
     }
-    throw new Error('已登录，但未取得设备令牌，请重试');
   }
 }

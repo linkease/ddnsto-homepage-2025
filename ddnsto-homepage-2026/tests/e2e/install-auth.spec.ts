@@ -20,10 +20,10 @@ test('homepage QR login renders the device token, clears on cancel and does not 
       url: 'http://127.0.0.1:16208',
     },
   ]);
-  await page.route('**/__install-auth-api/poll', async (route) => {
+  await page.route('**/api/auth/install-scan/status/', async (route) => {
     await scanned;
     await route.fulfill({
-      json: { events: [{ data: { token: 'proof-fixture' } }] },
+      json: { status: 'ready' },
     });
   });
   await page.goto('/#devices');
@@ -59,16 +59,16 @@ test('homepage QR login renders the device token, clears on cancel and does not 
     (await page.context().cookies()).find((c) => c.name === 'sessionid')?.value,
   ).toBe('console-fixture');
   // A second click must allocate another session and show QR before polling finishes.
-  await page.unroute('**/__install-auth-api/poll');
-  await page.route('**/__install-auth-api/poll', async (route) => {
+  await page.unroute('**/api/auth/install-scan/status/');
+  await page.route('**/api/auth/install-scan/status/', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 500));
-    await route.fulfill({ json: { events: [] } }).catch(() => {});
+    await route.fulfill({ json: { status: 'pending' } }).catch(() => {});
   });
   await page
     .getByRole('button', { name: '扫码获取安装命令', exact: true })
     .click();
   await expect(page.locator('[data-login-qr]')).toBeVisible();
-  expect(calls.filter((c) => c === 'create')).toHaveLength(2);
+  expect(calls.filter((c) => c === 'start')).toHaveLength(2);
   await expect(page.locator('.si-command')).toBeEmpty();
   await page.getByRole('button', { name: '取消', exact: true }).click();
   await page.reload();
@@ -77,7 +77,7 @@ test('homepage QR login renders the device token, clears on cancel and does not 
     .getByRole('button', { name: '扫码获取安装命令', exact: true })
     .click();
   await expect(page.locator('[data-login-qr]')).toBeVisible();
-  expect(calls.filter((c) => c === 'create')).toHaveLength(3);
+  expect(calls.filter((c) => c === 'start')).toHaveLength(3);
   await expect(page.locator('.si-command')).toBeEmpty();
   await page.getByRole('button', { name: '取消', exact: true }).click();
 });
@@ -89,7 +89,7 @@ test('invalid token cannot enable commands; retry and platform change clear cred
   await prepareAuthenticatedCommand(page);
   await page.locator('[data-platform=terminal-unix]').click();
   await expect(page.locator('.si-command')).toBeEmpty();
-  await page.route('**/__install-auth-api/profile', (route) =>
+  await page.route('**/api/auth/install-scan/redeem/', (route) =>
     route.fulfill({ json: [{ id: 1, token: 'bad\ntoken' }] }),
   );
   await page
@@ -100,7 +100,7 @@ test('invalid token cannot enable commands; retry and platform change clear cred
   );
   await expect(page.locator('[data-copy-id=primary]')).toBeDisabled();
   await expect(page.locator('[data-scan-state=ready]')).toBeHidden();
-  await page.route('**/__install-auth-api/profile', (route) =>
+  await page.route('**/api/auth/install-scan/redeem/', (route) =>
     route.fulfill({ json: [{ id: 1, token: TEST_DEVICE_TOKEN }] }),
   );
   await page.getByRole('button', { name: '刷新二维码', exact: true }).click();
@@ -119,7 +119,7 @@ test('leaving the platform during profile fetch discards late credentials', asyn
   const pending = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/__install-auth-api/profile', async (route) => {
+  await page.route('**/api/auth/install-scan/redeem/', async (route) => {
     requested = true;
     await pending;
     await route

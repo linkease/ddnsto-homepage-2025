@@ -14,7 +14,3 @@ artifacts/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
-
-# Python deployment tooling
-__pycache__/
-*.pyc

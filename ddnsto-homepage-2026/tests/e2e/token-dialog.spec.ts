@@ -54,7 +54,7 @@ test('every container token entry opens a fresh scan dialog, copies and clears',
       await expect(opener).toBeFocused();
     }
   }
-  expect(calls.filter((x) => x === 'create')).toHaveLength(openings);
+  expect(calls.filter((x) => x === 'start')).toHaveLength(openings);
   expect(calls).not.toContain('logout');
   expect(context.pages()).toHaveLength(1);
   expect(
@@ -81,7 +81,7 @@ test('QR renders, close cancels polling and late credentials cannot reappear', a
   const pending = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/__install-auth-api/profile', async (route) => {
+  await page.route('**/api/auth/install-scan/redeem/', async (route) => {
     requested = true;
     await pending;
     await route
