@@ -35,6 +35,8 @@ INSTALL_AUTH_CHECK=1 npm run dev -- --host 0.0.0.0 --port 16206 --ignore-lock
 
 ## 正式部署契约（M3，尚未部署）
 
+2026-11-30 已补充可执行部署器、回归测试及工作区发布集成，参见 [部署说明](DEPLOYMENT.md)。以下原始启动契约仍适用；本次尚未部署服务器。
+
 **纯 dist 静态文件已不足以支持独立临时扫码。** 正式环境必须同时部署 server/install-auth.mjs 和 server/start.mjs，并把同域 /__install-auth-api/ 转发到隔离进程。官网正文仍是静态 Astro，不必改变控制台代码或其 /api/ 路由。
 
 ```sh
