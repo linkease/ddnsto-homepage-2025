@@ -1,7 +1,12 @@
-import { readCatalog, type Group } from './catalog';
+import type { Group } from './catalog';
 import { readArticle } from './article';
-import { MissingSource, readSource } from './source';
-import { chapterHref, validChapter, markdownUrl, catalogUrl } from './urls.mjs';
+import {
+  chapterHref,
+  validChapter,
+  articleFile,
+  contentRoot,
+  catalogUrl,
+} from './urls.mjs';
 import { enableSearch } from './search';
 
 const nav = document.querySelector<HTMLElement>('#doc-categories')!;
@@ -19,8 +24,11 @@ let failedUrl: URL | null = null;
 let catalog: Promise<Group[]> | undefined;
 
 function getCatalog() {
-  catalog ??= readSource(catalogUrl)
-    .then(({ text }) => readCatalog(text))
+  catalog ??= fetch(catalogUrl)
+    .then(async (response) => {
+      if (!response.ok) throw new Error('无法读取文档目录');
+      return (await response.json()) as Group[];
+    })
     .catch((error) => {
       catalog = undefined;
       throw error;
@@ -149,25 +157,23 @@ async function load(url: URL, mode: NavigationMode, retry = false) {
   }
   if (!validChapter(chapter)) return showMissing();
   try {
-    const [groups, { text, source }] = await Promise.all([
-      getCatalog(),
-      readSource(markdownUrl(chapter)),
-    ]);
+    const groups = await getCatalog();
     if (request !== navigation) return;
-    const {
-      body: content,
-      first,
-      headings,
-    } = readArticle(text, chapter, source);
     const entries = groups.flatMap((g) => g.entries);
     if (!nav.querySelector('details')) {
       showCatalog(groups);
-      enableSearch(entries, chapter, text);
+      enableSearch(entries);
     }
+    const entry = entries.find((item) => item.path === chapter);
+    if (!entry) return showMissing();
+    const response = await fetch(contentRoot + articleFile(chapter));
+    if (!response.ok) throw new Error('无法读取文章');
+    const html: string = await response.json();
+    if (request !== navigation) return;
+    const { body: content, first, headings } = readArticle(html, chapter);
     commitEntry();
     showArticle();
-    const label = entries.find((entry) => entry.path === chapter)?.label;
-    title.textContent = first?.textContent || label || 'DDNSTO 使用文档';
+    title.textContent = first?.textContent?.trim() || entry.label;
     if (first?.id) title.id = first.id;
     document.title = title.textContent + ' · DDNSTO 文档中心';
     body.replaceChildren(content);
@@ -177,15 +183,8 @@ async function load(url: URL, mode: NavigationMode, retry = false) {
     }
     toc.hidden = !headings.length;
     finish();
-  } catch (error) {
+  } catch {
     if (request !== navigation) return;
-    if (
-      error instanceof MissingSource &&
-      error.url === markdownUrl(chapter) &&
-      chapter
-    )
-      return showMissing();
-
     failedUrl = url;
     if (mode !== 'push') {
       // The browser already changed the URL. Clear content belonging to the previous entry.

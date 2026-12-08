@@ -267,7 +267,7 @@ html:has(.docs-reader) {
     background: transparent;
     color: #b5d6dc;
   }
-  .docs-mobile-toggle[aria-expanded='false'] + div {
+  .docs-mobile-toggle[aria-expanded='false'] ~ #doc-categories {
     display: none;
   }
   .doc-article {
