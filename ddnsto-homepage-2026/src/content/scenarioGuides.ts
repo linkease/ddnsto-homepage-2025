@@ -15,7 +15,7 @@ export const scenarioGuides = [
     ],
     limits:
       '域名映射不替代应用账号和权限。这里的自定义域名指 DDNSTO 提供的域名前缀，不承诺自有域名 CNAME 接入。',
-    source: 'https://doc.linkease.com/zh/guide/ddnsto/question.html',
+    source: '/docs/?page=troubleshooting/domain-issues.html',
   },
   {
     id: 'tcp',
@@ -33,7 +33,7 @@ export const scenarioGuides = [
     ],
     limits:
       '浏览器远程应用与本地客户端连接方式不同。TCP 活动与套餐权益请查看首页套餐说明；本页演示不建立真实远程连接。',
-    source: 'https://doc.linkease.com/zh/guide/ddnsto/remote_control.html',
+    source: '/docs/?page=scenarios/remote-desktop.html',
   },
   {
     id: 'files',
@@ -70,6 +70,6 @@ export const scenarioGuides = [
     ],
     limits:
       '远程链接不等于管理员授权。修改网络、重启设备等操作可能中断当前连接，操作前确认恢复方式。',
-    source: 'https://doc.linkease.com/zh/guide/ddnsto/',
+    source: '/docs/',
   },
 ] as const;

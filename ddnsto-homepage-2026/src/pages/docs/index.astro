@@ -1,0 +1,67 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import Header from '@/components/layout/Header.astro';
+import { sourceRoot } from '@/features/docs/urls.mjs';
+import '@/features/docs/reader.css';
+---
+
+<SiteLayout
+  title="文档中心 · DDNSTO"
+  description="DDNSTO 官方使用文档、设备安装教程和故障排查。"
+>
+  <Header />
+  <main id="main" class="docs-reader refresh-surface">
+    <div class="docs-frame">
+      <div class="docs-tools">
+        <div>
+          <a href="/">返回首页</a><span>文档中心</span><small
+            class="doc-status"
+            role="status"></small><button class="doc-retry" type="button" hidden
+            >重试</button
+          >
+        </div>
+        <div class="doc-search" hidden>
+          <input
+            type="search"
+            aria-label="搜索教程、设备或问题"
+            placeholder="搜索教程、设备或问题"
+            aria-controls="doc-results"
+          />
+          <kbd aria-hidden="true">⌘ / Ctrl K</kbd><div id="doc-results" hidden>
+          </div>
+        </div>
+      </div>
+      <div class="docs-columns">
+        <nav class="docs-nav" aria-label="文档分类">
+          <button
+            type="button"
+            class="docs-mobile-toggle"
+            aria-expanded="false"
+            aria-controls="doc-categories">浏览文档目录 ▾</button
+          >
+          <div id="doc-categories"><p>DDNSTO 使用文档</p></div>
+        </nav>
+        <article class="doc-article">
+          <p class="doc-crumb"><a href="/docs/">文档中心</a><span></span></p>
+          <h1 tabindex="-1">DDNSTO 使用文档</h1><p class="doc-source">
+            官方文档 · 易有云
+          </p>
+          <div class="doc-body"><p role="status">正在加载文档…</p></div>
+        </article>
+        <nav class="doc-toc" aria-label="本页目录" hidden><p>本页目录</p></nav>
+      </div>
+      <noscript
+        ><p>
+          请启用 JavaScript 以阅读和搜索文档，或<a
+            href={sourceRoot}
+            target="_blank"
+            rel="noopener noreferrer">在新页签打开原文档站</a
+          >。
+        </p></noscript
+      >
+    </div>
+  </main>
+</SiteLayout>
+<script>
+  import '@/features/docs/reader';
+</script>

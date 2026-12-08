@@ -31,6 +31,10 @@ INSTALL_AUTH_CHECK=1 npm run dev -- --host 0.0.0.0 --port 16206 --ignore-lock
 
 该模式通过开发代理访问现有业务后端的统一扫码接口，每次重新扫码，不影响控制台登录。正式官网保持静态发布；首次启用前先更新 SSO 和业务后端，见 [统一扫码契约](docs/install-auth/PLAN.md)。局域网测试地址 http://192.168.99.2:16206/；16216 已停用。普通静态 preview 不提供认证接口。下文历史视觉脚本默认 16216，使用时通过对应 M2_URL / M3_URL / M4_URL / M5_URL 指定 http://127.0.0.1:16206/，无需重启另一服务。
 
+## 站内文档
+
+`/docs/` 是静态页面。浏览器在打开时读取官方公开仓库 `linkease/doc.linkease.com` 的 `master` 分支，用 VuePress 目录和 Markdown 渲染本站的分类、文章和页内目录。教程链接使用同一页面的查询参数，可以直接分享或刷新。源仓库更新后按 GitHub 的缓存生效，无需再次构建或发布官网。GitHub 请求失败或超过 1.2 秒时同时尝试 jsDelivr 镜像，使用先成功返回的内容，两个来源均不可用时显示重试入口。官网部署包只包含阅读器，文章和配图在阅读时在线获取。
+
 ## 安装命令的构建环境
 
 默认、未指定环境及 `SITE_ENV=preview` 均生成正式短命令（`run.ddnsto.com/install.sh`，不带测试参数）。只有显式执行 `SITE_ENV=test npm run build` 才使用已验证的 r6 测试脚本并添加 `--env test`；测试构建仍禁止索引、不启用正式统计。

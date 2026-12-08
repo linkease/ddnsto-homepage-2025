@@ -1,4 +1,5 @@
 ---
+import { docsHref } from '@/features/docs/urls.mjs';
 import { supportSource } from '@/content/installation';
 import { platforms, ikuaiVideoUrl } from '@/content/homeInstallation';
 import {
@@ -45,8 +46,7 @@ const groups = [
         选择安装 DDNSTO 的远端设备，而不是你当前用来浏览网页的手机或电脑。
       </p><small
         >支持设备与系统以<a
-          href={supportSource}
-          target="_blank"
+          href={docsHref(supportSource)}
           rel="noopener noreferrer">官方支持列表</a
         >为准。</small
       >
@@ -104,8 +104,7 @@ const groups = [
           <div class="si-heading">
             <h3 data-platform-title>EasePi</h3><a
               data-platform-tutorial
-              href={platforms[0].url}
-              target="_blank"
+              href={docsHref(platforms[0].url)}
               rel="noopener noreferrer">更多教程</a
             >
           </div>
@@ -256,8 +255,7 @@ const groups = [
                         </a>
                         <a
                           class="ikuai-doc-link"
-                          href={p.url}
-                          target="_blank"
+                          href={docsHref(p.url)}
                           rel="noopener noreferrer"
                         >
                           查看文档教程
@@ -280,9 +278,13 @@ const groups = [
                                       href={
                                         offlineDirectories[p.id]
                                           ? `https://fw.koolcenter.com/binary/ddnsto/${offlineDirectories[p.id]}/`
-                                          : p.url
+                                          : docsHref(p.url)
                                       }
-                                      target="_blank"
+                                      target={
+                                        offlineDirectories[p.id]
+                                          ? '_blank'
+                                          : undefined
+                                      }
                                       rel="noopener noreferrer"
                                     >
                                       {offlineDirectories[p.id]
@@ -296,8 +298,12 @@ const groups = [
                                 <>
                                   {index > 0 && ' '}
                                   <a
-                                    href={link.url}
-                                    target="_blank"
+                                    href={docsHref(link.url)}
+                                    target={
+                                      docsHref(link.url).startsWith('/')
+                                        ? undefined
+                                        : '_blank'
+                                    }
                                     rel="noopener"
                                   >
                                     {link.label}

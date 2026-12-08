@@ -23,7 +23,11 @@
   "dependencies": {
     "@astrojs/react": "7.1.9",
     "@astrojs/sitemap": "3.7.5",
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
     "astro": "7.4.12",
+    "dompurify": "3.5.1",
+    "marked": "18.4.0",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
