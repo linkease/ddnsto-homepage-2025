@@ -1,3 +1,4 @@
+import { docsHref } from '../../src/features/docs/urls.mjs';
 import { test, expect } from '@playwright/test';
 import { installCommand as template } from '../../src/content/installMethods';
 import {
@@ -71,7 +72,7 @@ test('all design platforms have matching illustrations, steps, links and reset s
     const tutorial = page.locator('[data-platform-tutorial]');
     if (p.url) {
       await expect(tutorial).toBeVisible();
-      await expect(tutorial).toHaveAttribute('href', p.url);
+      await expect(tutorial).toHaveAttribute('href', docsHref(p.url));
     } else {
       await expect(tutorial).toBeHidden();
       await expect(tutorial).not.toHaveAttribute('href');

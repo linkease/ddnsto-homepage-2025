@@ -1,12 +1,14 @@
 ---
 import { navigation } from '@/config/navigation';
-import { site } from '@/config/site';
 import Icon from '@/components/ui/Icon.astro';
+import { site } from '@/config/site';
+const inDocs = Astro.url.pathname.startsWith('/docs/');
+const navHref = (href: string) => (inDocs ? '/' + href : href);
 ---
 
 <header class="site-header refresh-surface">
   <div class="refresh-container header-inner">
-    <a class="logo" href="#main" aria-label="DDNSTO 首页"
+    <a class="logo" href={inDocs ? '/' : '#main'} aria-label="DDNSTO 首页"
       ><img
         class="brand-logo"
         src="/images/brand/ddnsto-mark.svg"
@@ -16,8 +18,8 @@ import Icon from '@/components/ui/Icon.astro';
       />DDNSTO</a
     >
     <nav class="desktop-nav" aria-label="主要导航">
-      <a href={site.docsUrl} target="_blank" rel="noopener noreferrer">文档</a>
-      {navigation.map((item) => <a href={item.href}>{item.label}</a>)}
+      {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}
+      <a href={site.docsUrl} aria-current={inDocs ? 'page' : undefined}>文档</a>
     </nav>
     <div class="header-actions">
       <a
@@ -76,7 +78,8 @@ import Icon from '@/components/ui/Icon.astro';
   </div>
   <noscript
     ><nav class="noscript-nav" aria-label="手机导航">
-      {navigation.map((item) => <a href={item.href}>{item.label}</a>)}
+      {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}
+      <a href={site.docsUrl}>官方文档</a>
     </nav></noscript
   >
 </header>
@@ -87,10 +90,9 @@ import Icon from '@/components/ui/Icon.astro';
     导航
   </h2>
   <nav aria-label="手机导航">
-    {navigation.map((item) => <a href={item.href}>{item.label}</a>)}<a
+    {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}<a
       href={site.docsUrl}
-      target="_blank"
-      rel="noopener">官方文档</a
+      aria-current={inDocs ? 'page' : undefined}>官方文档</a
     ><a
       href="https://ai.koolcenter.com/"
       target="_blank"
@@ -124,6 +126,7 @@ import Icon from '@/components/ui/Icon.astro';
         '.site-header nav a, #menu-dialog nav a',
       )
       .forEach((link) => {
+        if (link.getAttribute('aria-current') === 'page') return;
         if (active && link.getAttribute('href') === `#${active}`)
           link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
@@ -249,6 +252,11 @@ import Icon from '@/components/ui/Icon.astro';
   .desktop-nav a[aria-current] {
     color: white;
   }
+  .desktop-nav a[aria-current='page'] {
+    color: #00f0ff;
+    text-decoration: underline;
+    text-underline-offset: 14px;
+  }
   .header-actions {
     display: flex;
     align-items: center;
@@ -367,6 +375,11 @@ import Icon from '@/components/ui/Icon.astro';
   @media (max-width: 1100px) and (min-width: 1024px) {
     .desktop-nav {
       gap: 14px;
+    }
+    .desktop-nav a[aria-current='page'] {
+      color: #00f0ff;
+      text-decoration: underline;
+      text-underline-offset: 14px;
     }
     .header-actions {
       gap: 14px;

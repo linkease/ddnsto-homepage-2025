@@ -1,3 +1,4 @@
+import { docsHref } from '@/features/docs/urls.mjs';
 import {
   installCommand,
   wgetCommand,
@@ -81,9 +82,11 @@ export class InstallationGuide extends HTMLElement {
       '[data-platform-tutorial]',
     )!;
     tutorial.hidden = !item.url;
-    if (item.url) tutorial.href = item.url;
+    if (item.url) tutorial.href = docsHref(item.url);
     else tutorial.removeAttribute('href');
-    tutorial.target = '_blank';
+    if (item.url && !docsHref(item.url).startsWith('/'))
+      tutorial.target = '_blank';
+    else tutorial.removeAttribute('target');
     this.querySelector<HTMLElement>('.install-method-tabs')!.hidden =
       id.startsWith('terminal-');
     const methods =

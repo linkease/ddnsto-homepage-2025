@@ -43,32 +43,25 @@ test('功能图示可见时循环，后台暂停，减少动效保持静态', as
   await expect(card).not.toHaveAttribute('data-visible', '');
 });
 
-test('四张卡片按设计在新标签打开官方教程，悬停与聚焦显示覆盖层', async ({
+test('四张卡片在当前标签打开站内教程，悬停与聚焦显示覆盖层', async ({
   page,
   isMobile,
 }) => {
   await page.goto('/');
   const cards = page.locator('#features .feature-card');
   const urls = [
-    'https://doc.linkease.com/zh/guide/ddnsto/start.html',
-    'https://doc.linkease.com/zh/guide/ddnsto/remote_control.html',
-    'https://doc.linkease.com/zh/guide/ddnsto/cloudapp.html#_2-%E7%8E%A9%E8%BD%AC%E8%BF%9C%E7%A8%8Bssh',
-    'https://doc.linkease.com/zh/guide/ddnsto/ddnstofile.html#%E6%96%87%E4%BB%B6%E7%AE%A1%E7%90%86',
+    '/docs/?page=quickstart/',
+    '/docs/?page=scenarios/remote-desktop.html',
+    '/docs/?page=scenarios/remote-ssh.html',
+    '/docs/?page=scenarios/file-management.html',
   ];
   const homeURL = page.url();
-  await page.context().route('https://doc.linkease.com/**', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: '<!doctype html><title>Tutorial destination</title>',
-    }),
-  );
   for (let i = 0; i < 4; i++) {
     const card = cards.nth(i),
       link = card.locator('.feature-link');
     await card.scrollIntoViewIfNeeded();
     await expect(link).toHaveAttribute('href', urls[i]);
-    await expect(link).toHaveAttribute('target', '_blank');
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(link).not.toHaveAttribute('target', '_blank');
     await expect(link).toContainText('查看教程');
     if (!isMobile) {
       await page.mouse.move(0, 0);
@@ -82,13 +75,9 @@ test('四张卡片按设计在新标签打开官方教程，悬停与聚焦显�
     }
     await link.focus();
     await expect(link).toHaveCSS('opacity', '1');
-    const popupPromise = page.waitForEvent('popup');
     await link.click();
-    const popup = await popupPromise;
-    await expect(popup).toHaveURL(urls[i]);
-    expect(await popup.evaluate(() => window.opener === null)).toBe(true);
-    await expect(page).toHaveURL(homeURL);
-    await popup.close();
+    await expect(page).toHaveURL(new URL(urls[i], homeURL).href);
+    await page.goBack();
     await page.locator('.logo').first().focus();
   }
 });
@@ -139,24 +128,16 @@ test('鼠标打开教程返回后移开即隐藏遮罩，键盘聚焦仍可查�
   isMobile,
 }) => {
   test.skip(isMobile, '触屏端使用常显按钮，不使用悬停遮罩');
-  await page.context().route('https://doc.linkease.com/**', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: '<title>Tutorial</title>',
-    }),
-  );
   await page.goto('/');
   for (const link of await page.locator('.feature-link').all()) {
     await link.scrollIntoViewIfNeeded();
     await link.hover();
-    const popupPromise = page.waitForEvent('popup');
     await link.click();
-    const popup = await popupPromise;
-    await popup.close();
-    await page.bringToFront();
+    await expect(page).toHaveURL(/\/docs\//);
+    await page.goBack();
     await page.mouse.move(0, 0);
-    await expect(link).toBeFocused();
     await expect(link).toHaveCSS('opacity', '0');
+    await link.focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(link).toBeFocused();

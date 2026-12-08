@@ -131,7 +131,7 @@ test('latest tutorial modes retain official destinations and copy usable Compose
       );
       await expect(page.locator('.ikuai-doc-link')).toHaveAttribute(
         'href',
-        'https://doc.istoreos.com/zh/guide/ddnsto/quickstart/install-guide/ikuai.html',
+        '/docs/?page=quickstart/install-guide/ikuai.html',
       );
     }
     expect(
@@ -196,7 +196,7 @@ test('Ikuai play card opens the designated video separately from documentation',
   await expect(popup).toHaveURL(video);
   await expect(page.locator('.ikuai-doc-link')).toHaveAttribute(
     'href',
-    'https://doc.istoreos.com/zh/guide/ddnsto/quickstart/install-guide/ikuai.html',
+    '/docs/?page=quickstart/install-guide/ikuai.html',
   );
   await popup.close();
 });

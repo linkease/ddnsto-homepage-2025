@@ -10,6 +10,10 @@ M4 复用 InstallationGuide 原生控制器，Installation 静态输出设备和
 
 M5 套餐继续由 commerce.ts 统一数据，FAQ 只保留 faqHighlights.ts 的三组七条原生 details 问答。按用户要求删除原 faqs.ts 搜索库及专用图片、FaqBrowser、由搜索无结果打开的帮助弹窗。SupportHub 继续负责微信客服及 TCP 优惠/定位；首页和指南的 AI 链接保留。
 
+## 站内文档
+
+`src/pages/docs/index.astro` 提供静态阅读界面，`src/features/docs/` 在浏览器中读取公开文档源、解析目录数据并清理 Markdown 生成的 HTML。正文链接和 VuePress 标题锚点可在本站打开，搜索按需读取章标题。目录配置仅作为数据解析。目录和正文优先从 GitHub 读取，失败或等待超过 1.2 秒时启动镜像请求。配图加载失败时改从另一来源读取。
+
 ## 决策
 
 采用 Astro 静态生成 + React 局部交互 + TypeScript strict + 原生 CSS。原因是官网主体是可缓存、可索引的内容，仅场景模拟和设备选择需要复杂状态。Astro 输出正文 HTML，React 岛按需激活，避免让整页依赖 React 启动。框架不限制实现参考动画。

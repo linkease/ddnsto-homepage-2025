@@ -67,7 +67,7 @@ export const support = {
   source: 'https://web.ddnsto.com/',
   hours: '工作日 13:30–18:00',
   qr: '/images/support/wechat-qr.png',
-  docs: 'https://doc.linkease.com/zh/guide/ddnsto/',
+  docs: '/docs/',
   ai: 'https://ai.koolcenter.com/',
   company: '深圳市易有云网络科技有限责任公司',
   address: '深圳市南山区高新南环路29号留学生创业大厦一期 2001',
