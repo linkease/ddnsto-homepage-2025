@@ -12,7 +12,7 @@ M5 套餐继续由 commerce.ts 统一数据，FAQ 只保留 faqHighlights.ts 的
 
 ## 站内文档
 
-`src/pages/docs/index.astro` 提供静态阅读界面，`src/features/docs/` 在浏览器中读取公开文档源、解析目录数据并清理 Markdown 生成的 HTML。正文链接和 VuePress 标题锚点可在本站打开，搜索按需读取章标题。目录配置仅作为数据解析。目录和正文优先从 GitHub 读取，失败或等待超过 1.2 秒时启动镜像请求。配图加载失败时改从另一来源读取。
+Astro 在构建时沿原站 VuePress 的“下一篇”链接读取 DDNSTO 各章，从侧栏提取有序分组和标题，同时检查所有可见目录项均已同步。构建端将正文、标题索引和去重后的配图生成为 `/docs/content/` 下的静态文件。浏览器阅读器按需加载同域正文，使用 DOMPurify 清理 HTML，沿用原站标题锚点，搜索直接匹配本地目录中的章节标题。入口及分享地址沿用 `/docs/?page=…`。
 
 ## 决策
 

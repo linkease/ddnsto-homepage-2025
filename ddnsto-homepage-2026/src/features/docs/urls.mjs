@@ -1,7 +1,5 @@
 // Query links also work for newly added chapters on a plain static file host.
 export const sourceRoot = 'https://doc.istoreos.com/zh/guide/ddnsto/';
-export const rawRoot =
-  'https://raw.githubusercontent.com/linkease/doc.linkease.com/master/docs/';
 export const guidePath = 'zh/guide/ddnsto/';
 
 export function chapterHref(chapter) {
@@ -17,14 +15,15 @@ export function validChapter(chapter) {
   );
 }
 
-export function markdownUrl(chapter) {
-  return (
-    rawRoot +
-    guidePath +
-    (!chapter || chapter.endsWith('/')
-      ? chapter + 'README.md'
-      : chapter.replace(/\.html$/, '.md'))
-  );
+export const contentRoot = '/docs/content/';
+export const catalogUrl = contentRoot + 'catalog.json';
+
+export function articleFile(chapter) {
+  const path =
+    !chapter || chapter.endsWith('/')
+      ? chapter + 'index'
+      : chapter.slice(0, -5);
+  return 'chapters/' + path + '.json';
 }
 
 export function docsHref(href) {
@@ -39,14 +38,4 @@ export function docsHref(href) {
     .replace(/(^|\/)(?:index\.html|README\.md)$/i, '$1')
     .replace(/\.md$/i, '.html');
   return validChapter(path) ? chapterHref(path) + url.hash : href;
-}
-
-export const mirrorRoot =
-  'https://cdn.jsdelivr.net/gh/linkease/doc.linkease.com@master/docs/';
-export const catalogUrl = rawRoot + '.vuepress/config.js';
-
-export function imageUrl(src, chapter) {
-  return src.startsWith('/') && !src.startsWith('//')
-    ? new URL(src.slice(1), rawRoot + '.vuepress/public/').href
-    : new URL(src, markdownUrl(chapter)).href;
 }

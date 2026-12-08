@@ -1,12 +1,7 @@
 import type { Entry } from './catalog';
-import { readSource } from './source';
-import { chapterHref, markdownUrl } from './urls.mjs';
+import { chapterHref } from './urls.mjs';
 
-export function enableSearch(
-  entries: Entry[],
-  chapter: string,
-  currentMarkdown: string,
-) {
+export function enableSearch(entries: Entry[]) {
   const search = document.querySelector<HTMLElement>('.doc-search')!;
   const input = search.querySelector('input')!;
   const results = document.querySelector<HTMLElement>('#doc-results')!;
@@ -16,56 +11,19 @@ export function enableSearch(
     link.href = chapterHref(entry.path);
     link.textContent = entry.label;
     results.append(link);
-    return { entry, link, terms: entry.label.toLowerCase() };
+    return {
+      link,
+      terms: [entry.label, ...entry.headings].join(' ').toLowerCase(),
+    };
   });
   results.append(status);
   search.hidden = false;
-  const pending = [...pages];
-  let indexing = false;
-  let searchVersion = 0;
-  function filter() {
-    const q = input.value.trim().toLowerCase();
-    for (const page of pages) page.link.hidden = !page.terms.includes(q);
-    status.textContent = indexing
-      ? '正在搜索章节…'
-      : pending.length
-        ? '部分章节暂未搜索，重新输入可重试'
-        : '没有找到匹配的文档';
-    status.hidden = pages.some((page) => !page.link.hidden);
-  }
-  // Match titles immediately; load article headings only when someone searches.
-  async function index() {
-    if (indexing || !pending.length) return;
-    indexing = true;
-    const version = searchVersion;
-    const failed: typeof pages = [];
-    async function worker() {
-      while (input.value.trim() && !results.hidden && pending.length) {
-        const page = pending.shift()!;
-        try {
-          const markdown =
-            page.entry.path === chapter
-              ? currentMarkdown
-              : (await readSource(markdownUrl(page.entry.path))).text;
-          const headings = markdown.match(/^#{1,3}\s+.+/gm) || [];
-          page.terms += ' ' + headings.join(' ').toLowerCase();
-          filter();
-        } catch {
-          failed.push(page);
-        }
-      }
-    }
-    await Promise.all([worker(), worker(), worker()]);
-    pending.push(...failed);
-    indexing = false;
-    filter();
-    if (version !== searchVersion && !results.hidden) void index();
-  }
+  status.textContent = '没有找到匹配的文档';
   function open() {
-    searchVersion++;
-    results.hidden = !input.value.trim();
-    if (!results.hidden) void index();
-    filter();
+    const q = input.value.trim().toLowerCase();
+    results.hidden = !q;
+    for (const page of pages) page.link.hidden = !page.terms.includes(q);
+    status.hidden = pages.some((page) => !page.link.hidden);
   }
   input.addEventListener('input', open);
   input.addEventListener('focus', open);

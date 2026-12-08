@@ -33,7 +33,7 @@ INSTALL_AUTH_CHECK=1 npm run dev -- --host 0.0.0.0 --port 16206 --ignore-lock
 
 ## 站内文档
 
-`/docs/` 是静态页面。浏览器在打开时读取官方公开仓库 `linkease/doc.linkease.com` 的 `master` 分支，用 VuePress 目录和 Markdown 渲染本站的分类、文章和页内目录。教程链接使用同一页面的查询参数，可以直接分享或刷新。源仓库更新后按 GitHub 的缓存生效，无需再次构建或发布官网。GitHub 请求失败或超过 1.2 秒时同时尝试 jsDelivr 镜像，使用先成功返回的内容，两个来源均不可用时显示重试入口。官网部署包只包含阅读器，文章和配图在阅读时在线获取。
+官网构建时从 `https://doc.istoreos.com/zh/guide/ddnsto/` 同步已发布的文档。目录、章节正文、搜索所需的标题和配图随 `dist/docs/content/` 一起发布。读者通过官网同域阅读、切章和搜索，原文档站无需配置跨域。更新文档时重新运行 `npm run build`，成功后按现有流程发布整个静态产物。构建环境需要能够访问原站，若同步失败则保留上次成功发布的版本。
 
 ## 安装命令的构建环境
 
