@@ -3,12 +3,15 @@ import { navigation } from '@/config/navigation';
 import Icon from '@/components/ui/Icon.astro';
 import { site } from '@/config/site';
 const inDocs = Astro.url.pathname.startsWith('/docs/');
-const navHref = (href: string) => (inDocs ? '/' + href : href);
+const inGuide = Astro.url.pathname.startsWith('/guide/');
+const isHome = Astro.url.pathname === '/';
+const navHref = (href: string) =>
+  !isHome && href.startsWith('#') ? '/' + href : href;
 ---
 
 <header class="site-header refresh-surface">
   <div class="refresh-container header-inner">
-    <a class="logo" href={inDocs ? '/' : '#main'} aria-label="DDNSTO 首页"
+    <a class="logo" href={isHome ? '#main' : '/'} aria-label="DDNSTO 首页"
       ><img
         class="brand-logo"
         src="/images/brand/ddnsto-mark.svg"
@@ -19,6 +22,7 @@ const navHref = (href: string) => (inDocs ? '/' + href : href);
     >
     <nav class="desktop-nav" aria-label="主要导航">
       {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}
+      <a href="/guide/" aria-current={inGuide ? 'page' : undefined}>新手入门</a>
       <a href={site.docsUrl} aria-current={inDocs ? 'page' : undefined}>文档</a>
     </nav>
     <div class="header-actions">
@@ -79,6 +83,7 @@ const navHref = (href: string) => (inDocs ? '/' + href : href);
   <noscript
     ><nav class="noscript-nav" aria-label="手机导航">
       {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}
+      <a href="/guide/" aria-current={inGuide ? 'page' : undefined}>新手入门</a>
       <a href={site.docsUrl}>官方文档</a>
     </nav></noscript
   >
@@ -91,8 +96,10 @@ const navHref = (href: string) => (inDocs ? '/' + href : href);
   </h2>
   <nav aria-label="手机导航">
     {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}<a
-      href={site.docsUrl}
-      aria-current={inDocs ? 'page' : undefined}>官方文档</a
+      href="/guide/"
+      aria-current={inGuide ? 'page' : undefined}>新手入门</a
+    ><a href={site.docsUrl} aria-current={inDocs ? 'page' : undefined}
+      >官方文档</a
     ><a
       href="https://ai.koolcenter.com/"
       target="_blank"

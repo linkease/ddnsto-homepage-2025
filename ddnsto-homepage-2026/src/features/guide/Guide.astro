@@ -1,0 +1,264 @@
+---
+import { guideExamples, exampleRows } from '@/content/guideExamples';
+import './guide.css';
+---
+
+<div class="getting-started">
+  <div class="layout">
+    <aside>
+      <div class="aside-label">跟着做，再自己试一次</div><nav
+        aria-label="教程目录"
+      >
+        <a href="#intro" class="active"><small>01</small> DDNSTO 能帮我做什么</a
+        ><a href="#address"><small>02</small> 找到家里的访问地址</a><a
+          href="#first"><small>03</small> 跟着填一次</a
+        ><a href="#practice"><small>04</small> 换个应用，自己试试</a><a
+          href="#diagnose"><small>05</small> 打不开怎么办</a
+        ><a href="#access"><small>06</small> 别人能打开吗</a>
+      </nav><div class="aside-bottom">
+        <p>先做成一件事，<br />再用同样的方法做下一件。</p><div
+          class="progress-track"
+        >
+          <div id="progress"></div>
+        </div><span id="progress-label">阅读进度 0%</span>
+      </div>
+    </aside>
+    <main id="main">
+      <div id="top"></div><section class="hero">
+        <div class="eyebrow">DDNSTO 入门系列</div><h1>
+          家里的网页，<br /><span>出门也能打开。</span>
+        </h1><p class="hero-lead">
+          找到地址，填好配置，<br />用手机流量打开试试。
+        </p><p class="hero-description">先跟着做一次，再换成你自己的应用。</p><a
+          class="primary"
+          href="#intro">开始阅读</a
+        ><a class="text-link" href="#first">直接看怎么填</a>
+      </section>
+      <section id="intro" class="chapter">
+        <div class="chapter-meta">第一篇</div><h2>DDNSTO 能帮我做什么？</h2><p>
+          你在家连着 Wi-Fi，能打开 NAS
+          或某个应用的网页。出门后，原来的地址却打不开了。
+        </p><p>
+          <strong>DDNSTO 可以给这个网页一个在外面也能使用的访问入口。</strong
+          >网页还是原来的网页，功能也还是原来的功能。
+        </p><div class="flow">
+          <div><span>在家里</span><b>用原来的地址</b></div><span
+            class="connector">→</span
+          ><div class="flow-brand">
+            <span>配置 DDNSTO 后</span><b>在外面用新网址</b>
+          </div>
+        </div><p>
+          这套教程先讲能用浏览器打开的页面，比如 NAS 管理页、个人网站、AI 应用。
+        </p><div class="task">
+          <span>先选一个</span><p>
+            你最想在外面使用哪个网页？后面就拿它来练习。
+          </p>
+        </div>
+      </section>
+      <section id="address" class="chapter">
+        <div class="chapter-meta">第二篇</div><h2>
+          先找到家里能打开的地址。
+        </h2><ol class="steps">
+          <li>
+            <h3>连上家里的 Wi-Fi</h3><p>用浏览器打开你想使用的网页。</p>
+          </li><li>
+            <h3>复制浏览器里的完整地址</h3><p>
+              本例使用 <code>http://192.168.98.3:80/</code
+              >。你的地址可能不同，使用自己的就好。<strong
+                >地址后面如果还有 <code>/web/</code> 这样的内容，也要一起复制。</strong
+              >
+            </p>
+          </li>
+        </ol><figure>
+          <img
+            src="/images/guide/website.png"
+            width="1280"
+            height="577"
+            alt="本例在家里可以打开的网页"
+            loading="lazy"
+          /><figcaption>
+            本例先用一个普通网页练习，换成你的 NAS 页面也遵循同样的方法。
+          </figcaption>
+        </figure><div class="callout">
+          <b>先能在家里打开，再往下做</b><p>
+            如果原地址就打不开，先检查设备是否开机、应用是否启动、地址是否填对。
+          </p>
+        </div><details>
+          <summary>还没有安装 DDNSTO？</summary><p>
+            先按 <a href="/#devices">官网安装说明</a>，在你的路由器、NAS
+            或其他支持的设备上安装
+            DDNSTO。完成账号关联后，确认控制台里这台设备显示“在线”，再继续。
+          </p>
+        </details>
+      </section>
+      <section id="first" class="chapter">
+        <div class="chapter-meta">第三篇</div><h2>跟着填一次。</h2><p>
+          打开 DDNSTO
+          控制台，选择已经在线的设备，点击“添加域名”。它的作用就是给这个网页添加一个外面的访问入口。
+        </p><div class="config-example">
+          <div class="mock-heading">
+            <b>原地址：http://192.168.98.3:80/</b><span>填写示例</span>
+          </div><dl>
+            <dt>协议</dt><dd>
+              <code>http://</code><small>照着原地址开头选。</small>
+            </dd><dt>内网地址</dt><dd>
+              <code>192.168.98.3:80</code><small
+                >填写后面的地址和数字，不要再填一次 http://。</small
+              >
+            </dd><dt>访问路径</dt><dd>
+              留空<small>本例打开地址就能看到页面，不需要指定其他页面。</small>
+            </dd><dt>域名前缀</dt><dd>
+              <code>my-home-page</code><small
+                >给新网址起个名字；如果已被占用，换一个。</small
+              >
+            </dd><dt>备注</dt><dd>家里的网页<small>方便以后认出来。</small></dd>
+          </dl>
+        </div><p class="caption">
+          这里只展示怎么填，不会创建真实配置。你在控制台操作时，请换成自己的设备和地址。
+        </p><div class="callout">
+          <b>地址后面还有 /web/？这里也要填。</b><p>
+            有些服务必须打开完整地址才能使用。例如：
+          </p><p><code>http://192.168.1.10:8080/web/</code></p><p>
+            “协议”选 <code>http://</code>，“内网地址”填 <code
+              >192.168.1.10:8080</code
+            >，<strong>“访问路径”填 <code>/web/</code></strong>。
+          </p><p>
+            不要把 <code>/web/</code> 丢掉，也不要把它填进“内网地址”。如果后半段是
+            <code>/#/login</code>，就把这整段填入“访问路径”。
+          </p>
+        </div><ol class="steps" start="1">
+          <li>
+            <h3>保存，复制新网址</h3><p>
+              使用控制台显示的访问入口，不需要自己拼网址。填过“访问路径”的，也要带上这段，才能进入正确页面。
+            </p>
+          </li><li>
+            <h3>手机关掉 Wi-Fi，打开新网址</h3><p>
+              用手机流量访问。如果出现验证提示，先按提示完成。
+            </p>
+          </li><li>
+            <h3>确认看到的是同一个网页</h3><p>
+              再点开常用页面试试。能正常使用，这次配置就基本完成了。
+            </p>
+          </li>
+        </ol><div class="callout">
+          <b>记住这两个地址</b><p>原地址填在配置里；新网址用来在外面访问。</p>
+        </div>
+      </section>
+      <section id="practice" class="chapter">
+        <div class="chapter-meta">第四篇</div><h2>
+          换一个应用，还是这样填。
+        </h2><p>
+          这次换成一个已经装好的 AI 网页应用 Open WebUI。它在家里使用的地址是 <code
+            >http://192.168.98.4:8080/</code
+          >。
+        </p><p>
+          你不用重新学一套方法。再添加一个访问入口，把地址换成这个应用的地址。
+        </p><div class="exercise">
+          <h3>对比一下：换了哪些地方？</h3><div
+            class="choice-row"
+            role="group"
+            aria-label="选择填写示例"
+          >
+            <button data-example="web" aria-pressed="true">家里的网页</button
+            ><button data-example="ai" aria-pressed="false">AI 应用</button
+            ><button data-example="path" aria-pressed="false"
+              >带 /web/ 的页面</button
+            >
+          </div><div id="example-result" aria-live="polite">
+            <dl>
+              {
+                exampleRows(guideExamples.web).map(([label, value]) => (
+                  <>
+                    <>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </>
+                  </>
+                ))
+              }
+            </dl>
+          </div><noscript
+            ><h4>带路径的填写示例</h4><dl>
+              {
+                exampleRows(guideExamples.path).map(([label, value]) => (
+                  <>
+                    <>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </>
+                  </>
+                ))
+              }
+            </dl></noscript
+          ><p class="caption">切换只用于对比示例，不会连接或修改设备。</p>
+        </div><details>
+          <summary>自己填完后，看看参考答案</summary><p>
+            协议选 <code>http://</code>，内网地址填 <code
+              >192.168.98.4:8080</code
+            >，本例“访问路径”留空，给新入口起一个不同的名字。保存后，用手机流量打开新网址。
+          </p><p>
+            如果看到应用的登录页，用这个应用自己的账号登录。DDNSTO
+            负责让你打开它，不会代替应用提供账号或 AI 功能。
+          </p>
+        </details><div class="task">
+          <span>现在换成你自己的服务</span><p>
+            找到它在家里能打开的完整地址，再重复第三篇。后面有路径时，也要填写。不要照抄示例里的数字。
+          </p>
+        </div>
+      </section>
+      <section id="diagnose" class="chapter">
+        <div class="chapter-meta">第五篇</div><h2>打不开，就按顺序查。</h2><ol
+          class="steps"
+        >
+          <li>
+            <h3>原地址还能打开吗？</h3><p>
+              连回家里的 Wi-Fi 再试。如果也打不开，先检查设备和应用。
+            </p>
+          </li><li>
+            <h3>DDNSTO 设备在线吗？</h3><p>
+              到控制台看一眼。离线时，先检查运行 DDNSTO 的设备是否开机、联网。
+            </p>
+          </li><li>
+            <h3>地址抄完整了吗？</h3><p>
+              检查开头是 http 还是 https，后面的地址和数字有没有填错。<strong
+                >原地址后面有 <code>/web/</code> 等内容时，检查“访问路径”有没有漏填。</strong
+              >
+            </p>
+          </li><li>
+            <h3>具体卡在哪个页面？</h3><p>
+              出现验证提示，就按提示完成；打开了别的应用，重新核对地址；页面能打开但某个功能不能用，记下具体提示再排查。
+            </p>
+          </li>
+        </ol><details>
+          <summary>电脑能打开，DDNSTO 还是打不开？</summary><p>
+            运行 DDNSTO 的设备，也要能访问这个网页。比如电脑和 NAS
+            能互相访问，不代表另一台路由器也能访问它。检查它们是否在能互相连接的网络中。
+          </p>
+        </details><p>
+          需要求助时，说明卡在哪一步，附上错误提示截图。遮住密码和 Token
+          等私密信息。
+        </p>
+      </section>
+      <section id="access" class="chapter">
+        <div class="chapter-meta">第六篇</div><h2>
+          别人拿到网址，能打开吗？
+        </h2><p>打开一个无痕窗口，输入新网址，看看没有登录时会显示什么。</p><ul>
+          <li><strong>出现验证提示：</strong>访问者需要先完成验证。</li><li>
+            <strong>出现应用登录页：</strong>访问者还需要应用自己的账号。
+          </li><li>
+            <strong>直接看到内容：</strong>确认这些内容可以让访问者看到。
+          </li>
+        </ul><p>
+          网址不容易猜到，不代表别人不能访问。分享前检查一次；不再使用的入口，记得停用或删除。
+        </p><div class="finish">
+          <h3>学会一次，<br />就能换着用。</h3><p>
+            找到家里的地址，添加访问入口，在外面打开试试。
+          </p><a class="primary" href="#first">再看一遍填写示例</a>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+  import './controller';
+</script>

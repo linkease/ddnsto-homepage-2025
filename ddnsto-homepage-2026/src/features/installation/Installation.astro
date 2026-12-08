@@ -51,6 +51,7 @@ const groups = [
         >为准。</small
       >
     </div>
+    <p class="guide-next"><a href="/guide/">安装好了？看看怎么配置</a></p>
     <installation-guide>
       <p class="selection-status" role="status" data-selection-status hidden>
       </p>
@@ -376,3 +377,15 @@ const groups = [
   if (!customElements.get('installation-guide'))
     customElements.define('installation-guide', InstallationGuide);
 </script>
+
+<style>
+  .guide-next {
+    text-align: center;
+    margin: 0 0 24px;
+  }
+  .guide-next a {
+    color: #00f0ff;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>

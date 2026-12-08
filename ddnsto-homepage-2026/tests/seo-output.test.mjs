@@ -28,7 +28,7 @@ test('all published routes contain distinct static content and complete preview 
     if (path.startsWith('/devices/')) assert.match(html, /安装与配置步骤/);
     if (path.startsWith('/scenarios/')) assert.match(html, /能力与使用边界/);
   }
-  assert.equal(publishedPaths.length, 23);
+  assert.equal(publishedPaths.length, 24);
   assert.ok(
     existsSync(new URL('../dist/images/brand/share.png', import.meta.url)),
   );

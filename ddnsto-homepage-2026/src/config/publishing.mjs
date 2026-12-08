@@ -1,6 +1,7 @@
 // 正式内容路由清单；预览环境始终禁止索引。
 export const publishedPaths = [
   '/',
+  '/guide/',
   '/scenarios/apps/',
   '/scenarios/tcp/',
   '/scenarios/files/',

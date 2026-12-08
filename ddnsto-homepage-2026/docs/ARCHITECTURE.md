@@ -116,3 +116,9 @@ M6 已实现 /scenarios/[slug]/ 四页和 /devices/[slug]/ 十八页。场景事
 容器令牌埋点使用入口静态 platform/method 枚举，打开时快照；二维码实际展示和首次点击复制分别记 click_token_scan_open / click_token_copy，每次弹窗打开为一轮，重试不重复计数，统一走 analytics.ts 的非阻塞异常隔离。
 
 安装扫码统一使用 ddns-mgr 的 /api/auth/install-scan/ 和 little-pony 的专用授权操作。SSO 数据库存储本轮证明摘要、OAuth state 和扫码账号；业务后端兑换后同步 Player 并返回安装令牌，不改控制台或 SSO 登录 Cookie。官网继续纯静态，开发代理只转发这四个接口；不再包含生产 Node 代理及部署器。有效期、重试、后端配置和发布顺序见 docs/install-auth/PLAN.md。
+
+## 新手入门静态教程
+
+`src/pages/guide/index.astro` 提供 `/guide/`，复用官网 Header、Footer 与 SiteLayout。`src/features/guide/Guide.astro` 直接输出六篇正文，`src/content/guideExamples.ts` 为对比示例唯一数据源，构建时输出默认示例与无脚本路径示例，controller.ts 只增强切换与阅读进度。模块样式限于 `.getting-started`，图片从 `public/images/guide/` 构建。
+
+顶部桌面/手机导航、首页安装区域和文档中心均有入口。原在线文档阅读器继续独立工作，新手教程不依赖外部文档源。正式收录由 publishing.mjs 的 `/guide/` 条目控制，预览保持 noindex。
