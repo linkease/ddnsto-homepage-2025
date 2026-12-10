@@ -9,6 +9,7 @@ import {
 import {
   prepareAuthenticatedCommand,
   authenticatedCommand,
+  TEST_DEVICE_TOKEN,
 } from './install-helpers';
 test('method keyboard selection, unsupported platform recovery and terminal entries reset scan state', async ({
   page,
@@ -41,7 +42,7 @@ test('method keyboard selection, unsupported platform recovery and terminal entr
   await tabs.nth(2).click();
   await expect(
     page.getByRole('textbox', { name: 'AI 安装提示词' }),
-  ).toHaveValue(aiPrompt);
+  ).toHaveValue('');
   await tabs.nth(1).click();
   await expect(page.locator('[data-scan-state=idle]')).toBeVisible();
   await page.locator('[data-platform=docker]').click();
@@ -100,11 +101,15 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
     await expect(block.locator('[data-copy-status]')).toContainText('已复制');
   }
   await page.locator('#method-ai').click();
-  await page.locator('[data-copy-id=ai]').click();
-  expect(await page.evaluate(() => (window as any).copied)).toBe(aiPrompt);
-  expect(await page.evaluate(() => (window as any).copied)).toContain(
-    '请完整读取 https://run.ddnsto.com/install.md ，',
+  const ai = page.locator('desktop-install-flow[method=ai]');
+  await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();
+  const expected = aiPrompt.replace(
+    '"token"',
+    JSON.stringify(TEST_DEVICE_TOKEN),
   );
+  await expect(ai.locator('[data-flow-copy-status]')).toHaveText('复制成功');
+  expect(await page.evaluate(() => (window as any).copied)).toBe(expected);
+  await ai.getByRole('button', { name: '关闭扫码弹窗' }).click();
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -112,9 +117,9 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
     });
     document.execCommand = () => false;
   });
-  await page.locator('[data-copy-id=ai]').click();
-  await expect(page.locator('#manual-ai')).toBeFocused();
-  await expect(page.locator('#manual-ai')).toHaveValue(aiPrompt);
+  await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();
+  await expect(ai.locator('[data-flow-status]')).toContainText('手动复制');
+  await expect(ai.locator('[data-flow-output]')).toHaveValue(expected);
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -124,12 +129,10 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
       },
     }),
   );
-  await page.locator('[data-copy-id=ai]').click();
+  await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();
   await page.locator('[data-platform=windows]').click();
   await page.evaluate(() => (window as any).resolveCopy());
   await expect(page.locator('[data-platform=windows]')).toBeFocused();
-  await expect(
-    page.locator('[data-command-block=ai] [data-copy-status]'),
-  ).toBeEmpty();
-  await expect(page.locator('[data-copy-id=ai]')).toBeEnabled();
+  await expect(ai.locator('[data-flow-status]')).toBeEmpty();
+  await expect(ai.locator('[data-flow-output]')).toHaveValue('');
 });

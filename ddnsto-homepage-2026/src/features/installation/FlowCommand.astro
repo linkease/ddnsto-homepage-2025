@@ -1,0 +1,56 @@
+<div class="flow-command-card" data-flow-inline hidden>
+  <div class="flow-command-heading">
+    <strong>专属命令已生成</strong><span>复制后到目标设备运行</span>
+  </div>
+  <textarea data-flow-output readonly rows="4" aria-label="当前安装命令"
+  ></textarea>
+  <div class="method-actions">
+    <button type="button" data-flow-copy>再次复制安装命令</button>
+  </div>
+</div>
+<style>
+  .flow-command-card:not([hidden]) {
+    display: grid;
+    gap: 16px;
+  }
+  .flow-command-card {
+    padding: 20px;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 12px;
+    background: var(--le-surface-page, #101018);
+  }
+  .flow-command-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
+  }
+  .flow-command-heading strong {
+    font-size: 15px;
+  }
+  .flow-command-heading span {
+    font-size: 12px;
+    color: var(--le-text-secondary, #aaa);
+  }
+  textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 112px;
+    max-height: 320px;
+    padding: 14px;
+    margin: 0;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 8px;
+    resize: vertical;
+    color: inherit;
+    background: var(--le-surface-content, #191c25);
+    font:
+      13px/1.7 ui-monospace,
+      monospace;
+  }
+  .method-actions {
+    margin: 0;
+  }
+</style>

@@ -122,3 +122,5 @@ M6 已实现 /scenarios/[slug]/ 四页和 /devices/[slug]/ 十八页。场景事
 `src/pages/guide/index.astro` 提供 `/guide/`，复用官网 Header、Footer 与 SiteLayout。`src/features/guide/Guide.astro` 直接输出六篇正文，`src/content/guideExamples.ts` 为对比示例唯一数据源，构建时输出默认示例与无脚本路径示例，controller.ts 只增强切换与阅读进度。模块样式限于 `.getting-started`，图片从 `public/images/guide/` 构建。
 
 顶部桌面/手机导航、首页安装区域和文档中心均有入口。原在线文档阅读器继续独立工作，新手教程不依赖外部文档源。正式收录由 publishing.mjs 的 `/guide/` 条目控制，预览保持 noindex。
+
+2026-12-10 官网电脑安装引导：`DesktopFlow.astro` / `desktop-flow.ts` 管理 macOS、Linux 的底部三步图文和所有平台的 AI 安装扫码复制，复用 InstallAuthSession，不另建认证协议。`manualInstall.ts` 记录已核对的正式二进制下载包、架构和运行参数。原 InstallationGuide 继续管理平台/方式选择，切换时通知子流程清理；其他设备脚本与容器令牌弹窗保持原入口。图文暂为明确标注的 HTML 操作示意，实机截图尚待补齐。

@@ -1,0 +1,168 @@
+import { test, expect } from '@playwright/test';
+import { mockInstallScan, TEST_DEVICE_TOKEN } from './install-helpers';
+
+test('desktop installation order, manual steps and authenticated AI copy', async ({
+  page,
+}) => {
+  const calls = await mockInstallScan(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          (window as any).copied = value;
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.goto('/?platform=macos#devices');
+  const platforms = page
+    .locator('[data-platform]')
+    .filter({ hasText: /^(Windows|Mac OS|Linux|Docker)/ });
+  await expect(platforms).toHaveText([
+    'Windows✓',
+    'Mac OS✓',
+    'Linux✓',
+    'Docker✓',
+  ]);
+  await expect(page.locator('[data-method]:visible')).toHaveText([
+    '一键脚本推荐',
+    '手动安装',
+    'AI 帮我装',
+  ]);
+  const flow = page.locator('desktop-install-flow[method=script]');
+  await expect(flow.locator('[data-flow-command-preview]')).toBeVisible();
+  await expect(flow.locator('[data-flow-command-preview]')).toContainText(
+    "--token '扫码后自动填入'",
+  );
+  expect(calls).toHaveLength(0);
+  await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
+  await expect(flow.locator('[data-flow-copy-status]')).toHaveText('复制成功');
+  await expect(flow.locator('[data-flow-dialog-output]')).toHaveValue(
+    new RegExp(TEST_DEVICE_TOKEN),
+  );
+  expect(await page.evaluate(() => (window as any).copied)).toContain(
+    TEST_DEVICE_TOKEN,
+  );
+  const fieldBox = await flow
+    .locator('[data-flow-dialog-output]')
+    .boundingBox();
+  const buttonBox = await flow
+    .locator('[data-flow-ready] button')
+    .boundingBox();
+  expect(
+    buttonBox!.y - (fieldBox!.y + fieldBox!.height),
+  ).toBeGreaterThanOrEqual(12);
+  await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
+  await expect(flow.locator('[data-flow-panel="0"]')).toBeVisible();
+  await expect(flow.locator('[data-flow-acquire]')).toBeHidden();
+  await expect(flow.locator('[data-flow-output]')).toBeVisible();
+  for (const index of [1, 2]) {
+    await flow.locator(`[data-flow-step="${index}"]`).click();
+    await expect(flow.locator('[data-flow-output]')).toBeHidden();
+  }
+  await flow.locator('[data-flow-step="0"]').click();
+  await flow.getByRole('button', { name: '再次复制安装命令' }).click();
+  expect(calls.filter((c) => c === 'start')).toHaveLength(1);
+  await page.getByRole('tab', { name: '手动安装', exact: true }).click();
+  await expect(flow.locator('[data-flow-output]')).toHaveValue('');
+  const manual = page.locator('desktop-install-flow[method=manual]');
+  await expect(manual.locator('[data-flow-download]')).toHaveAttribute(
+    'href',
+    /darwin_cli_4\.2\.9/,
+  );
+  await manual.getByLabel('目标设备架构').selectOption('amd64');
+  await manual.locator('[data-flow-step="1"]').click();
+  await manual.getByRole('button', { name: '复制运行命令' }).click();
+  await expect(manual.locator('[data-flow-dialog-output]')).toHaveValue(
+    `chmod +x ./ddnsto_cli.amd64\n./ddnsto_cli.amd64 -u '${TEST_DEVICE_TOKEN}'`,
+  );
+  await expect(manual.locator('[data-flow-example]')).toHaveText(
+    await manual.locator('[data-flow-dialog-output]').inputValue(),
+  );
+  await manual.getByRole('button', { name: '关闭扫码弹窗' }).click();
+  await manual.locator('[data-flow-step="0"]').click();
+  await manual.getByLabel('目标设备架构').selectOption('arm64');
+  await expect(manual.locator('[data-flow-output]')).toHaveValue('');
+  await expect(manual.locator('[data-flow-example]')).toHaveText(
+    '点击“复制运行命令”，扫码生成专属命令。',
+  );
+  await expect(manual.locator('[data-flow-status]')).toBeEmpty();
+  await page.getByRole('tab', { name: 'AI 帮我装', exact: true }).click();
+  const ai = page.locator('desktop-install-flow[method=ai]');
+  await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();
+  await expect(ai.locator('[data-flow-output]')).toHaveValue(
+    new RegExp(TEST_DEVICE_TOKEN),
+  );
+  await expect(ai.locator('[data-flow-output]')).not.toHaveValue(/"token"/);
+  await ai.getByRole('button', { name: '关闭扫码弹窗' }).click();
+  await page.locator('[data-platform=linux]').click();
+  await expect(ai.locator('[data-flow-output]')).toHaveValue('');
+  await page.getByRole('tab', { name: '手动安装', exact: true }).click();
+  await expect(manual.locator('[data-flow-download]')).toHaveAttribute(
+    'href',
+    /linux-binary/,
+  );
+  await expect(
+    page.locator('[data-flow-video], [data-platform-video]'),
+  ).toHaveCount(0);
+});
+
+test('copy denial remains truthful and cancelling QR discards late responses', async ({
+  page,
+}) => {
+  await mockInstallScan(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async () => {
+          throw Error('denied');
+        },
+      },
+      configurable: true,
+    });
+    document.execCommand = () => false;
+  });
+  await page.goto('/?platform=linux#devices');
+  const flow = page.locator('desktop-install-flow[method=script]');
+  await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
+  await expect(flow.locator('[data-flow-copy-status]')).toContainText(
+    '浏览器未允许自动复制',
+  );
+  await expect(flow.locator('[data-flow-panel="0"]')).toBeVisible();
+  await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
+  await page.locator('[data-platform=macos]').click();
+  await page.route('**/api/auth/install-scan/status/', (route) =>
+    route.fulfill({ json: { status: 'pending' } }),
+  );
+  await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
+  await expect(flow.locator('[data-flow-qr]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(flow.locator('dialog')).not.toBeVisible();
+  await expect(flow.locator('[data-flow-output]')).toHaveValue('');
+});
+
+test('terminal examples start flush left and download controls share a column', async ({
+  page,
+}) => {
+  await page.goto('/?platform=macos#devices');
+  const script = page.locator('desktop-install-flow[method=script]');
+  await script.locator('[data-flow-step="1"]').click();
+  await expect(script.locator('[data-flow-example]')).toHaveText(
+    '$ 粘贴刚才复制的安装命令\n↵ 按回车',
+  );
+  expect(await script.locator('[data-flow-example]').textContent()).toBe(
+    '$ 粘贴刚才复制的安装命令\n↵ 按回车',
+  );
+  await page.getByRole('tab', { name: '手动安装', exact: true }).click();
+  const manual = page.locator('desktop-install-flow[method=manual]');
+  const select = await manual.locator('[data-flow-arch]').boundingBox();
+  const download = await manual.locator('[data-flow-download]').boundingBox();
+  expect(Math.abs(select!.x - download!.x)).toBeLessThan(1);
+  expect(Math.abs(select!.width - download!.width)).toBeLessThan(1);
+  expect(download!.y).toBeGreaterThan(select!.y + select!.height);
+  await manual.locator('[data-flow-step="1"]').click();
+  expect(await manual.locator('pre').textContent()).toBe(
+    '点击“复制运行命令”，扫码生成专属命令。',
+  );
+});

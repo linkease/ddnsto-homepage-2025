@@ -135,7 +135,9 @@ test('leaving the platform during profile fetch discards late credentials', asyn
   await page.locator('[data-method=script]').click();
   release();
   await page.waitForTimeout(200);
-  await expect(page.locator('[data-scan-state=idle]')).toBeVisible();
+  await expect(
+    page.locator('desktop-install-flow[method=script] [data-flow-panel="0"]'),
+  ).toBeVisible();
   await expect(page.locator('.si-command')).toBeEmpty();
   await expect(page.locator('[data-copy-id=primary]')).toBeDisabled();
 });

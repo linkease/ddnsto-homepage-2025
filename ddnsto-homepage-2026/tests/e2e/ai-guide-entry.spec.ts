@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mockInstallScan, TEST_DEVICE_TOKEN } from './install-helpers';
 
 test('AI guide preview, clipboard and manual fallback use the standard entry', async ({
   page,
@@ -13,16 +14,21 @@ test('AI guide preview, clipboard and manual fallback use the standard entry', a
       },
     });
   });
+  await mockInstallScan(page);
   await page.goto('/#devices');
   await page.locator('#method-ai').click();
   const field = page.getByRole('textbox', {
     name: 'AI 安装提示词',
     exact: true,
   });
+  const flow = page.locator('desktop-install-flow[method=ai]');
+  await flow.getByRole('button', { name: '复制 AI 安装提示词' }).click();
+  await expect(field).toHaveValue(new RegExp(TEST_DEVICE_TOKEN));
+  await expect(flow.locator('[data-flow-copy-status]')).toHaveText('复制成功');
   const prompt = await field.inputValue();
   expect(prompt).toContain('https://run.ddnsto.com/install.md');
   expect(prompt).not.toContain('/ddnsto-install/agent/');
-  await page.locator('[data-copy-id=ai]').click();
+  await flow.getByRole('button', { name: '再次复制', exact: true }).click();
   expect(await page.evaluate(() => (window as any).copiedGuide)).toBe(prompt);
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -35,7 +41,10 @@ test('AI guide preview, clipboard and manual fallback use the standard entry', a
     });
     document.execCommand = () => false;
   });
-  await page.locator('[data-copy-id=ai]').click();
-  await expect(page.locator('#manual-ai')).toBeFocused();
-  await expect(page.locator('#manual-ai')).toHaveValue(prompt);
+  await flow.getByRole('button', { name: '再次复制', exact: true }).click();
+  await expect(flow.locator('[data-flow-dialog-output]')).toBeFocused();
+  await expect(flow.locator('[data-flow-dialog-output]')).toHaveValue(prompt);
+  await expect(flow.locator('[data-flow-copy-status]')).toContainText(
+    '手动复制',
+  );
 });

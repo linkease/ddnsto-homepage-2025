@@ -97,7 +97,7 @@ export class InstallationGuide extends HTMLElement {
           : ['zspace', 'ugreen'].includes(id)
             ? ['docker', 'ai']
             : ['linux', 'macos'].includes(id)
-              ? ['script', 'ai']
+              ? ['script', 'manual', 'ai']
               : id.startsWith('terminal-')
                 ? ['script']
                 : id === 'windows'
@@ -460,6 +460,13 @@ export class InstallationGuide extends HTMLElement {
     }
   }
   private setMethod(method: string) {
+    this.querySelectorAll('desktop-install-flow').forEach((flow) => {
+      flow.setAttribute('platform', this.active);
+      flow.dispatchEvent(new Event('flow-reset'));
+      (flow as HTMLElement).hidden =
+        flow.getAttribute('method') === 'script' &&
+        !['macos', 'linux'].includes(this.active);
+    });
     this.auth?.cancel();
     this.querySelectorAll<HTMLElement>('[data-method]').forEach((n) => {
       const selected = n.dataset.method === method;
@@ -472,7 +479,7 @@ export class InstallationGuide extends HTMLElement {
     this.querySelector<HTMLElement>('[data-unsupported]')!.hidden =
       scriptSupport(this.active);
     this.querySelector<HTMLElement>('[data-script-guide]')!.hidden =
-      !scriptSupport(this.active);
+      !scriptSupport(this.active) || ['macos', 'linux'].includes(this.active);
     this.querySelector<HTMLElement>('[data-preparation]')!.textContent =
       preparation(this.active);
     this.querySelector<HTMLElement>('[data-preparation-title]')!.textContent =

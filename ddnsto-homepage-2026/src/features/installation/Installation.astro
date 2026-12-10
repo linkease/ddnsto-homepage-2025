@@ -22,7 +22,9 @@ const groups = [
   },
   {
     label: '电脑与通用环境',
-    items: mainPlatforms.filter((p) => p.group === '电脑与通用环境'),
+    items: ['windows', 'macos', 'linux', 'docker'].map((id) =>
+      mainPlatforms.find((p) => p.id === id)!,
+    ),
   },
   {
     label: '终端安装',
@@ -80,7 +82,11 @@ const groups = [
                         aria-pressed={p.id === 'easepi'}
                         aria-controls="platform-guide"
                       >
-                        {p.id === 'asusgo' ? '华硕' : p.label}
+                        {p.id === 'asusgo'
+                          ? '华硕'
+                          : p.id === 'macos'
+                            ? 'Mac OS'
+                            : p.label}
                         <span aria-hidden="true">✓</span>
                       </button>
                     ))}
@@ -119,6 +125,7 @@ const groups = [
                 [
                   ['software', '软件安装'],
                   ['script', '一键脚本'],
+                  ['manual', '手动安装'],
                   ['ai', 'AI 帮我装'],
                   ['compose', 'Docker Compose'],
                   ['docker', '常规 Docker'],

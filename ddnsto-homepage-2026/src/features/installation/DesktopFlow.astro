@@ -1,0 +1,433 @@
+---
+import { site } from '@/config/site';
+import { installCommand } from '@/content/installMethods';
+import FlowCommand from './FlowCommand.astro';
+const { method } = Astro.props as { method: 'script' | 'manual' | 'ai' };
+const labels =
+  method === 'manual'
+    ? ['下载程序', '运行程序', '前往控制台']
+    : ['获取安装命令', '运行安装命令', '前往控制台'];
+---
+
+<desktop-install-flow
+  method={method}
+  platform="macos"
+  hidden={method === 'script'}
+>
+  {
+    method === 'ai' ? (
+      <div class="ai-install-guide">
+        <p>
+          交给具备终端或 SSH 能力的 AI，先确认目标设备，再安装并检查启动状态。
+          <a
+            href="https://run.ddnsto.com/install.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            安装说明
+          </a>
+        </p>
+        <textarea
+          class="ai-install-prompt"
+          data-flow-output
+          readonly
+          aria-label="AI 安装提示词"
+          placeholder="扫码后生成带有账号令牌的完整安装提示词"
+        />
+        <div class="method-actions">
+          <button type="button" data-flow-copy>
+            复制 AI 安装提示词
+          </button>
+        </div>
+      </div>
+    ) : (
+      <>
+        <div data-flow-panel="0">
+          {method === 'manual' ? (
+            <>
+              <div class="si-window">
+                <div class="si-window-bar">
+                  <span class="si-dots">● ● ●</span>
+                  <span>DDNSTO · 手动安装</span>
+                  <small>选择程序</small>
+                </div>
+                <div class="si-window-content flow-download">
+                  <div class="flow-download-form">
+                    <div class="flow-download-title">
+                      <span aria-hidden="true">↓</span>
+                      <strong>DDNSTO 命令行程序</strong>
+                    </div>
+                    <label class="flow-architecture">
+                      <span>目标设备架构</span>
+                      <select data-flow-arch aria-label="目标设备架构" />
+                    </label>
+                    <a
+                      class="si-action"
+                      data-flow-download
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      下载二进制程序包
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <div class="si-copy">
+                <h4>下载并解压</h4>
+                <p data-flow-download-note />
+                <p>
+                  不确定架构？在目标设备终端运行 <code>uname -m</code> 查看。
+                </p>
+                <a
+                  data-flow-directory
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  其他版本与校验文件
+                </a>
+              </div>
+            </>
+          ) : (
+            <div data-flow-acquire>
+              <div class="si-window">
+                <div class="si-window-bar">
+                  <span class="si-dots">● ● ●</span>
+                  <span>DDNSTO · 一键脚本</span>
+                  <small>获取命令</small>
+                </div>
+                <div class="si-window-content flow-script-preview">
+                  <div class="si-scan-card">
+                    <strong>复制专属安装命令</strong>
+                    <pre
+                      class="flow-command-preview"
+                      data-flow-command-preview
+                      aria-label="安装命令预览"
+                      set:text={installCommand.replace(
+                        "'token'",
+                        "'扫码后自动填入'",
+                      )}
+                    />
+                    <p>点击复制后微信扫码，自动填入账号令牌并复制命令。</p>
+                    <button class="si-action" type="button" data-flow-copy>
+                      复制安装命令
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="si-copy">
+                <h4>在要被访问的设备上安装</h4>
+                <p>命令会自动带上账号令牌，无需手动填写。</p>
+              </div>
+            </div>
+          )}
+          {method === 'script' && <FlowCommand />}
+        </div>
+        <div data-flow-panel="1" hidden>
+          <div class="si-window">
+            <div class="si-window-bar">
+              <>
+                <span class="si-dots">● ● ●</span>
+                <span data-flow-terminal-title>终端</span>
+                <small>操作示意</small>
+              </>
+            </div>
+            <div class="si-window-content">
+              <div class="si-terminal">
+                <>
+                  <span data-flow-open-terminal />
+                  <p>粘贴命令 → 按回车运行</p>
+                  <pre data-flow-example />
+                  <small data-flow-result />
+                </>
+              </div>
+            </div>
+          </div>
+          <div class="si-copy">
+            <p data-flow-preparation />
+            {method === 'manual' && (
+              <p>
+                先输入 <code>cd </code>
+                （末尾有空格），拖入解压后的程序目录，再按回车。
+              </p>
+            )}
+          </div>
+          {method === 'manual' && (
+            <>
+              <div class="method-actions" data-flow-acquire>
+                <button type="button" data-flow-copy>
+                  复制运行命令
+                </button>
+              </div>
+              <FlowCommand />
+            </>
+          )}
+          {method === 'manual' && (
+            <details class="method-details">
+              <summary>后台运行与开机启动</summary>
+              <p>
+                默认在前台运行；按 Ctrl+C
+                退出后设备离线。先停止前台进程，再在运行命令末尾添加{' '}
+                <code>--daemon</code> 可转到后台，后台运行不等于开机启动。
+              </p>
+              <p>
+                需要开机启动时，建议使用“一键脚本”：macOS 使用当前用户的
+                LaunchAgent（登录后启动），Linux 使用 systemd
+                服务。避免同时运行手动进程和服务。
+              </p>
+            </details>
+          )}
+        </div>
+        <div data-flow-panel="2" hidden>
+          <div class="si-window">
+            <>
+              <div class="si-window-bar">
+                <>
+                  <span class="si-dots">● ● ●</span>
+                  <span>DDNSTO 控制台</span>
+                  <small>操作示意</small>
+                </>
+              </div>
+              <div class="si-window-content">
+                <>
+                  <div class="si-caption">发现新设备</div>
+                  <div class="si-device-card">
+                    <>
+                      <strong data-flow-device-name>我的设备</strong>
+                      <span class="si-online">确认在线</span>
+                      <p>发现设备 → 添加域名 → 打开链接验证</p>
+                    </>
+                  </div>
+                </>
+              </div>
+            </>
+          </div>
+          <div class="si-copy">
+            <>
+              <h4>找到刚安装的设备，添加第一个域名</h4>
+              <p>请使用刚才扫码的微信账号登录控制台。</p>
+            </>
+          </div>
+          <a
+            class="si-action"
+            href={site.consoleUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            前往控制台，添加域名
+          </a>
+        </div>
+        <nav
+          class="si-steps"
+          aria-label={method === 'manual' ? '手动安装步骤' : '一键安装步骤'}
+        >
+          {labels.map((label, i) => (
+            <button type="button" data-flow-step={i} aria-pressed={i === 0}>
+              <span>{i + 1}</span>
+              <b>{label}</b>
+            </button>
+          ))}
+        </nav>
+      </>
+    )
+  }
+  <p class="method-status" data-flow-status role="status"></p>
+  <dialog class="flow-dialog" aria-label="扫码获取专属命令">
+    <button
+      type="button"
+      class="flow-close"
+      data-flow-close
+      aria-label="关闭扫码弹窗">×</button
+    >
+    <h3 data-flow-dialog-title>微信扫码确认账号</h3>
+    <img
+      data-flow-qr
+      width="224"
+      height="224"
+      alt="微信扫码二维码，可长按识别"
+      hidden
+    />
+    <p data-flow-auth-status role="status"></p>
+    <button type="button" data-flow-retry hidden>重新扫码</button>
+    <div data-flow-ready hidden>
+      <textarea
+        class="flow-dialog-command"
+        rows={method === 'ai' ? 8 : 4}
+        data-flow-dialog-output
+        readonly
+        aria-label="生成的完整命令"></textarea><button
+        type="button"
+        data-flow-copy>{method === 'ai' ? '复制提示词' : '复制命令'}</button
+      ><p data-flow-copy-status role="status"></p>
+    </div>
+  </dialog>
+</desktop-install-flow>
+<script>
+  import { DesktopInstallFlow } from './desktop-flow';
+  if (!customElements.get('desktop-install-flow'))
+    customElements.define('desktop-install-flow', DesktopInstallFlow);
+</script>
+<style>
+  :global(#devices desktop-install-flow .si-window-content) {
+    pointer-events: auto;
+  }
+  desktop-install-flow {
+    display: block;
+  }
+  desktop-install-flow[hidden] {
+    display: none;
+  }
+  .si-steps {
+    margin-top: 24px;
+  }
+  .si-terminal pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  :global(#devices .install-guide desktop-install-flow .flow-download) {
+    height: auto;
+    min-height: 224px;
+    padding: 24px;
+    box-sizing: border-box;
+    align-items: center;
+  }
+  :global(#devices .install-guide desktop-install-flow .flow-script-preview) {
+    height: auto;
+    min-height: 224px;
+  }
+  .flow-command-preview {
+    margin: 4px 0;
+    padding: 12px;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 8px;
+    background: var(--le-surface-page, #101018);
+    color: var(--le-text-primary, #eee);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: left;
+    font:
+      13px/1.7 ui-monospace,
+      monospace;
+  }
+  .flow-download-form {
+    display: grid;
+    width: min(100%, 320px);
+    min-width: 0;
+    gap: 20px;
+  }
+  .flow-download-title {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .flow-download-title > span {
+    font-size: 28px;
+    color: var(--le-link);
+  }
+  .flow-architecture {
+    display: grid;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .flow-architecture select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  :global(#devices desktop-install-flow [data-flow-download]) {
+    margin: 0;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    white-space: normal;
+  }
+  select {
+    max-width: 100%;
+    background: var(--le-surface-content, #191c25);
+    color: inherit;
+    padding: 8px;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 8px;
+  }
+  .flow-dialog {
+    width: min(640px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    box-sizing: border-box;
+    background: var(--le-surface-content, #191c25);
+    color: var(--le-text-primary, #eee);
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .flow-dialog::backdrop {
+    background: #000a;
+  }
+  .flow-dialog img {
+    display: block;
+    margin: 16px auto;
+  }
+  .flow-dialog img[hidden] {
+    display: none;
+  }
+  .flow-close {
+    position: absolute;
+    right: 12px;
+    top: 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 28px;
+    cursor: pointer;
+  }
+  .flow-dialog button:not(.flow-close) {
+    padding: 10px 18px;
+    background: var(--le-link, #00d2df);
+    color: #06282c;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  [data-flow-ready]:not([hidden]) {
+    display: grid;
+    gap: 16px;
+  }
+  [data-flow-ready] > button {
+    justify-self: start;
+  }
+  [data-flow-copy-status] {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .flow-dialog-command {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 112px;
+    max-height: 45dvh;
+    padding: 16px;
+    margin: 0;
+    resize: vertical;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 10px;
+    background: var(--le-surface-page, #101018);
+    color: inherit;
+    font:
+      13px/1.7 ui-monospace,
+      monospace;
+  }
+  .flow-dialog h3 {
+    padding-right: 24px;
+  }
+  .si-terminal {
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .si-terminal pre {
+    margin: 16px 0;
+  }
+</style>

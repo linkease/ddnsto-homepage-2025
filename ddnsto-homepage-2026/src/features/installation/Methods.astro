@@ -1,5 +1,5 @@
 ---
-import { aiPrompt } from '@/content/installMethods';
+import DesktopFlow from './DesktopFlow.astro';
 import CommandBlock from './CommandBlock.astro';
 const commands = [
   ['primary', 'Terminal / SSH · curl', '复制安装命令'],
@@ -20,6 +20,7 @@ const commands = [
       当前脚本未覆盖此平台，请使用对应的安装方法。
     </p><button type="button" data-software>查看软件安装</button>
   </div>
+  <DesktopFlow method="script" />
   <div class="script-guide" data-script-guide>
     <p class="method-intro">
       在被访问设备上运行。脚本自动识别受支持的平台，安装或更新 DDNSTO。
@@ -74,7 +75,7 @@ const commands = [
       </div>
       <div data-scan-state="ready" hidden>
         <strong>专属安装命令已生成</strong><p>
-          命令已带上当前账号的设备令牌，请勿公开分享或截图。
+          命令已带上当前账号的设备令牌。
         </p><button type="button" class="scan-cancel" data-scan="idle"
           >清除本页令牌</button
         >
@@ -113,37 +114,20 @@ const commands = [
   </div>
 </div>
 <div
+  data-method-panel="manual"
+  role="tabpanel"
+  id="method-manual-panel"
+  aria-labelledby="method-manual"
+  hidden
+>
+  <DesktopFlow method="manual" />
+</div>
+<div
   data-method-panel="ai"
   role="tabpanel"
   id="method-ai-panel"
   aria-labelledby="method-ai"
   hidden
 >
-  <div class="ai-install-guide command-block" data-command-block="ai">
-    <p>
-      交给具备终端或 SSH 能力的
-      Agent，先确认当前设备或远程目标，再安装并检查启动状态。Windows
-      使用图形客户端。复制不会执行安装或进入下一步。
-    </p>
-    <textarea
-      class="ai-install-prompt"
-      aria-label="AI 安装提示词"
-      readonly
-      spellcheck="false">{aiPrompt}</textarea
-    >
-    <p class="script-token-note">
-      token 为占位内容，使用前替换为自己的账号令牌。
-    </p>
-    <div class="method-actions ai-copy-action">
-      <button type="button" data-copy-id="ai">复制 AI 安装提示词</button>
-    </div>
-    <p role="status" class="method-status" data-copy-status></p>
-    <div data-manual-copy hidden>
-      <label for="manual-ai">手动复制提示词</label><textarea
-        id="manual-ai"
-        readonly
-        rows="6">{aiPrompt}</textarea
-      >
-    </div>
-  </div>
+  <DesktopFlow method="ai" />
 </div>
