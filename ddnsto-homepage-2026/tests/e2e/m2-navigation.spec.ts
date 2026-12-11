@@ -6,7 +6,7 @@ test('首屏正文、菜单、锚点和固定栏定位', async ({ page }) => {
   await expect(page.locator('.hero h1')).toHaveText('远程访问，如此简单。');
   await expect(page.locator('[data-download=windows]')).toHaveAttribute(
     'href',
-    /ddnsto_windows_gui_4\.2\.9\.zip$/,
+    '?platform=windows#devices',
   );
   if (await page.locator('#open-menu').isVisible()) {
     await page.locator('#open-menu').click();
@@ -63,7 +63,7 @@ test('无 JavaScript 时正文、原生链接和手机导航仍可读取', async
   await expect(page.locator('.noscript-nav')).toBeVisible();
   await page
     .locator('.hero-install-links')
-    .getByRole('link', { name: '其他设备' })
+    .getByRole('link', { name: '更多安装方式' })
     .click();
   await expect(page).toHaveURL(/#devices$/);
   await context.close();

@@ -1,4 +1,5 @@
 ---
+import TerminalScreenshot from './TerminalScreenshot.astro';
 import DesktopFlow from './DesktopFlow.astro';
 import CommandBlock from './CommandBlock.astro';
 const commands = [
@@ -50,6 +51,7 @@ const commands = [
         </div>
       </li>
     </ol>
+    <TerminalScreenshot data-terminal-screenshot platform="linux" />
     <p class="script-token-note" data-windows-only hidden>
       请勿同时运行图形客户端与
       CLI。已有安装无法接管时，请按终端提示处理，不要删除配置。

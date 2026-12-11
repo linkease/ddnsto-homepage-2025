@@ -194,7 +194,7 @@ test('QR acquisition failure does not count, and other platform scripts do not e
 });
 
 for (const mode of ['missing', 'throw', 'reject'])
-  test(`SDK ${mode}: QR/copy, purchase and Windows download still complete`, async ({
+  test(`SDK ${mode}: QR/copy, purchase and Windows installation navigation still complete`, async ({
     page,
     context,
   }) => {
@@ -204,15 +204,6 @@ for (const mode of ['missing', 'throw', 'reject'])
     const complete = await controlledPoll(page);
     await context.route('https://web.ddnsto.com/app/**', (r) =>
       r.fulfill({ body: '<title>Purchase</title>' }),
-    );
-    await context.route(
-      'https://fw.koolcenter.com/binary/ddnsto/windows/**',
-      (r) =>
-        r.fulfill({
-          contentType: 'application/octet-stream',
-          headers: { 'Content-Disposition': 'attachment; filename="test.zip"' },
-          body: 'test fixture',
-        }),
     );
     await page.goto('/?platform=terminal-windows#devices');
     await observe(page, mode);
@@ -244,10 +235,13 @@ for (const mode of ['missing', 'throw', 'reject'])
     const popup = await popupPromise;
     await expect(popup).toHaveURL(/entry=purchase/);
     await popup.close();
-    const downloadPromise = page.waitForEvent('download');
     await page.locator('[data-download=windows]').click();
-    const download = await downloadPromise;
-    await download.cancel();
+    await expect(page).toHaveURL(/platform=windows#devices$/);
+    await expect(page.locator('[data-platform=windows]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('[data-guide=windows]')).toBeVisible();
     await page.waitForTimeout(100);
     expect(errors).toEqual([]);
   });

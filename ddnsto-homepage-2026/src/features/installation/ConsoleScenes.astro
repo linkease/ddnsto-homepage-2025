@@ -1,0 +1,217 @@
+---
+const scenes = [
+  {
+    id: 'discover',
+    title: '发现新设备',
+    src: '/images/installation/console/discover-device.png',
+    alt: 'DDNSTO 控制台发现新设备弹窗，提示是否现在添加外网域名',
+  },
+  {
+    id: 'domain',
+    title: '添加域名',
+    src: '/images/installation/console/add-domain.png',
+    alt: 'DDNSTO 控制台添加外网域名表单，填写外网域名、内网地址和域名备注',
+  },
+];
+---
+
+<console-scenes>
+  <div class="console-scenes-grid">
+    {
+      scenes.map((scene, index) => (
+        <a
+          href={scene.src}
+          target="_blank"
+          rel="noopener"
+          data-console-scene={scene.id}
+          aria-label={`查看${scene.title}大图`}
+        >
+          <img
+            src={scene.src}
+            alt={scene.alt}
+            width="1440"
+            height="960"
+            loading="lazy"
+            decoding="async"
+          />
+          <span>
+            <>
+              <b>
+                {index + 1}. {scene.title}
+              </b>
+              <small>点击放大 ↗</small>
+            </>
+          </span>
+        </a>
+      ))
+    }
+  </div>
+  <p class="console-scenes-note">控制台页面演示 · 使用示例设备与域名</p>
+  <dialog class="console-scene-dialog" aria-label="控制台操作大图">
+    <button type="button" data-console-close aria-label="关闭控制台大图"
+      >×</button
+    >
+    <h3 data-console-title></h3>
+    <img data-console-full width="1440" height="960" alt="" />
+  </dialog>
+</console-scenes>
+<script>
+  class ConsoleScenes extends HTMLElement {
+    private listeners?: AbortController;
+    private opener?: HTMLAnchorElement;
+    connectedCallback() {
+      this.listeners?.abort();
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      const dialog = this.querySelector('dialog')!;
+      this.querySelectorAll('a').forEach((link) =>
+        link.addEventListener(
+          'click',
+          (event) => {
+            if (
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey ||
+              event.altKey ||
+              event.button !== 0 ||
+              typeof dialog.showModal !== 'function'
+            )
+              return;
+            event.preventDefault();
+            this.opener = link;
+            const thumbnail = link.querySelector('img')!;
+            const full = this.querySelector<HTMLImageElement>(
+              '[data-console-full]',
+            )!;
+            full.setAttribute('src', link.getAttribute('href')!);
+            full.alt = thumbnail.alt;
+            this.querySelector('[data-console-title]')!.textContent =
+              link.querySelector('b')!.textContent;
+            dialog.showModal();
+          },
+          { signal },
+        ),
+      );
+      this.querySelector('button')!.addEventListener(
+        'click',
+        () => dialog.close(),
+        { signal },
+      );
+      dialog.addEventListener(
+        'click',
+        (event) => {
+          if (event.target !== dialog) return;
+          const box = dialog.getBoundingClientRect();
+          if (
+            event.clientX < box.left ||
+            event.clientX > box.right ||
+            event.clientY < box.top ||
+            event.clientY > box.bottom
+          )
+            dialog.close();
+        },
+        { signal },
+      );
+      dialog.addEventListener(
+        'close',
+        () => {
+          if (this.opener?.checkVisibility())
+            this.opener.focus({ preventScroll: true });
+        },
+        { signal },
+      );
+    }
+    disconnectedCallback() {
+      this.listeners?.abort();
+      this.querySelector('dialog')?.close();
+    }
+  }
+  if (!customElements.get('console-scenes'))
+    customElements.define('console-scenes', ConsoleScenes);
+</script>
+<style>
+  console-scenes {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .console-scenes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .console-scenes-grid a {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 10px;
+    background: var(--le-surface-content);
+    cursor: zoom-in;
+  }
+  .console-scenes-grid img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .console-scenes-grid span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+    color: var(--le-text-primary);
+    font-size: 13px;
+  }
+  .console-scenes-grid small {
+    color: var(--le-link);
+    font-size: 11px;
+  }
+  .console-scenes-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--le-text-secondary);
+    text-align: center;
+  }
+  .console-scene-dialog {
+    width: min(1440px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    box-sizing: border-box;
+    overflow: auto;
+    background: var(--le-surface-content, #191c25);
+    color: var(--le-text-primary, #eee);
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .console-scene-dialog::backdrop {
+    background: #000b;
+  }
+  .console-scene-dialog h3 {
+    margin: 0 40px 16px 0;
+    font-size: 16px;
+  }
+  .console-scene-dialog img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .console-scene-dialog button {
+    position: absolute;
+    right: 8px;
+    top: 6px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 28px;
+    cursor: pointer;
+  }
+  @media (max-width: 600px) {
+    .console-scenes-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

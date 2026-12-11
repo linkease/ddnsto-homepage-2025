@@ -26,8 +26,8 @@ test('desktop installation order, manual steps and authenticated AI copy', async
     'Docker✓',
   ]);
   await expect(page.locator('[data-method]:visible')).toHaveText([
-    '一键脚本推荐',
     '手动安装',
+    '一键脚本推荐',
     'AI 帮我装',
   ]);
   const flow = page.locator('desktop-install-flow[method=script]');
@@ -138,7 +138,7 @@ test('copy denial remains truthful and cancelling QR discards late responses', a
   await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
   await expect(flow.locator('[data-flow-qr]')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(flow.locator('dialog')).not.toBeVisible();
+  await expect(flow.locator('.flow-dialog')).not.toBeVisible();
   await expect(flow.locator('[data-flow-output]')).toHaveValue('');
 });
 

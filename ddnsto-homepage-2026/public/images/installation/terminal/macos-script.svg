@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="406" viewBox="0 0 1024 406" role="img" aria-labelledby="title desc">
+<title id="title">macOS 终端操作示意</title>
+<desc id="desc">mac@Mac ~ % curl -fsSL https://run.ddnsto.com/install.sh \ &gt;   | sh -s -- --token &#x27;YOUR_DEVICE_TOKEN&#x27;。命令已粘贴，准备按回车。此图为制作的示意图，不是真机截图。</desc>
+<rect x="1" y="1" width="1022" height="404" rx="14" fill="#14161d" stroke="#41434c" stroke-width="2"/>
+<path d="M15 1H1009Q1023 1 1023 15V49H1V15Q1 1 15 1" fill="#292b33"/>
+<path d="M1 49H1023" stroke="#41434c"/>
+<circle cx="25" cy="25" r="7" fill="#ff5f57"/><circle cx="49" cy="25" r="7" fill="#febc2e"/><circle cx="73" cy="25" r="7" fill="#28c840"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Noto Sans CJK SC', sans-serif">
+<text x="512" y="31" text-anchor="middle" font-size="16" fill="#e3e4e9">Terminal — zsh</text>
+<text x="995" y="31" text-anchor="end" font-size="13" fill="#aeb1bd">操作示意</text>
+</g>
+<g font-family="Menlo, 'DejaVu Sans Mono', monospace" font-size="22" fill="#eff1f5"><text x="32" y="112">mac@Mac ~ % curl -fsSL https://run.ddnsto.com/install.sh \</text>
+<text x="32" y="152">&gt;   | sh -s -- --token &#x27;YOUR_DEVICE_TOKEN&#x27;</text></g>
+<rect x="32" y="180" width="12" height="25" fill="#c3c8d5"/>
+<path d="M32 282H992" stroke="#30333d"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Noto Sans CJK SC', sans-serif">
+<text x="32" y="320" font-size="18" fill="#b4b9c7">一键脚本：使用当前登录用户运行，无需 sudo</text>
+<text x="32" y="356" font-size="16" fill="#858c9f">粘贴扫码复制的命令后，按 Return 回车运行。</text>
+</g>
+</svg>

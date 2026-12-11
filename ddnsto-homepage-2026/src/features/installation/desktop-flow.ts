@@ -29,7 +29,7 @@ export class DesktopInstallFlow extends HTMLElement {
     return this.getAttribute('platform') || 'macos';
   }
   private get dialog() {
-    return this.querySelector('dialog')!;
+    return this.querySelector<HTMLDialogElement>('dialog.flow-dialog')!;
   }
   private node<T extends HTMLElement = HTMLElement>(key: string) {
     return this.querySelector<T>(`[data-flow-${key}]`)!;
@@ -68,7 +68,7 @@ export class DesktopInstallFlow extends HTMLElement {
   private reset = () => {
     this.version++;
     this.qrVersion++;
-    this.dialog.close();
+    this.querySelectorAll('dialog').forEach((dialog) => dialog.close());
     this.session?.cancel();
     this.value = '';
     this.querySelectorAll<HTMLTextAreaElement>('textarea').forEach(
@@ -86,6 +86,10 @@ export class DesktopInstallFlow extends HTMLElement {
   };
   private configure() {
     if (this.method === 'ai') return;
+    this.querySelector('terminal-screenshot')?.setAttribute(
+      'platform',
+      this.platform,
+    );
     const mac = this.platform === 'macos';
     const manual = this.method === 'manual';
     this.node('terminal-title').textContent = mac
@@ -103,7 +107,6 @@ export class DesktopInstallFlow extends HTMLElement {
     this.node('result').textContent = manual
       ? '保持程序运行；按 Ctrl+C 退出后设备离线。'
       : '等待脚本完成；若提示失败，按终端提示处理。';
-    this.node('device-name').textContent = mac ? '我的 Mac' : '我的 Linux 设备';
     if (manual) {
       const pkg = manualPackages[mac ? 'macos' : 'linux'];
       this.node<HTMLAnchorElement>('download').href = pkg.url;

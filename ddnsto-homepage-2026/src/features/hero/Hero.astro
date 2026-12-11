@@ -1,4 +1,5 @@
 ---
+import { platforms } from '@/content/homeInstallation';
 import HeroDiagram from './HeroDiagram.astro';
 import './hero.css';
 const steps = ['安装被控客户端', '控制台管理设备和域名', '手机电脑随处访问'];
@@ -18,9 +19,9 @@ const steps = ['安装被控客户端', '控制台管理设备和域名', '手�
         <a
           class="hero-download primary"
           data-download="windows"
-          href="https://fw.koolcenter.com/binary/ddnsto/windows/ddnsto_windows_gui_4.2.9.zip"
-          ><strong>Windows 下载</strong><small>安装包 · 下载后解压运行</small
-          ></a
+          data-install-platform="windows"
+          href="?platform=windows#devices"
+          ><strong>Windows 安装</strong><small>客户端 · 查看安装方法</small></a
         >
         <a
           class="hero-download"
@@ -38,8 +39,11 @@ const steps = ['安装被控客户端', '控制台管理设备和域名', '手�
         <a data-install-platform="openwrt" href="?platform=openwrt#devices"
           >OpenWrt</a
         >
-        <a href="#devices">其他设备</a>
-        <a href="#install-options">一键脚本安装</a>
+        <a href="#install-options">一键脚本</a>
+        <a
+          data-install-platform={platforms[0].id}
+          href={`?platform=${platforms[0].id}#devices`}>更多安装方式</a
+        >
       </div>
     </div>
     <hero-onboarding

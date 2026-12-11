@@ -1,0 +1,112 @@
+---
+const { platform = 'linux', variant = 'script', ...attributes } = Astro.props;
+---
+
+<terminal-screenshot
+  {...attributes}
+  platform={platform}
+  variant={variant}
+  hidden
+>
+  <a class="terminal-shot" data-shot-link target="_blank" rel="noopener">
+    <img
+      data-shot-thumb
+      width="1024"
+      height="406"
+      loading="lazy"
+      decoding="async"
+      alt=""
+    />
+    <span>点击查看大图 ↗</span>
+  </a>
+  <p class="terminal-shot-note" data-shot-note>
+    实机终端截图 · 令牌为示例，请使用刚才扫码复制的命令。
+  </p>
+  <dialog aria-label="终端运行截图" class="terminal-shot-dialog">
+    <button type="button" aria-label="关闭大图" data-shot-close>×</button>
+    <img data-shot-full width="1024" height="406" alt="" />
+    <p>粘贴命令后按回车运行。图中的 YOUR_DEVICE_TOKEN 仅表示令牌位置。</p>
+  </dialog>
+</terminal-screenshot>
+<script>
+  import { TerminalScreenshot } from './terminal-screenshot';
+  if (!customElements.get('terminal-screenshot'))
+    customElements.define('terminal-screenshot', TerminalScreenshot);
+</script>
+<style>
+  terminal-screenshot {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  terminal-screenshot[hidden] {
+    display: none;
+  }
+  .terminal-shot {
+    display: block;
+    position: relative;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #10151f;
+    cursor: zoom-in;
+  }
+  .terminal-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 250px;
+    object-fit: contain;
+  }
+  .terminal-shot span {
+    display: block;
+    text-align: center;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--le-link);
+    background: var(--le-surface-content);
+  }
+  .terminal-shot-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--le-text-secondary);
+  }
+  .terminal-shot-dialog {
+    width: min(1200px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 48px 16px 16px;
+    box-sizing: border-box;
+    overflow: auto;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 14px;
+    background: var(--le-surface-content, #191c25);
+    color: var(--le-text-primary, #eee);
+  }
+  .terminal-shot-dialog::backdrop {
+    background: #000b;
+  }
+  .terminal-shot-dialog img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .terminal-shot-dialog p {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .terminal-shot-dialog button {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    color: inherit;
+    background: transparent;
+    font-size: 28px;
+    cursor: pointer;
+  }
+</style>

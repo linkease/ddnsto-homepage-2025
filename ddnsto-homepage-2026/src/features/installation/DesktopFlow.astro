@@ -1,6 +1,8 @@
 ---
 import { site } from '@/config/site';
 import { installCommand } from '@/content/installMethods';
+import TerminalScreenshot from './TerminalScreenshot.astro';
+import ConsoleScenes from './ConsoleScenes.astro';
 import FlowCommand from './FlowCommand.astro';
 const { method } = Astro.props as { method: 'script' | 'manual' | 'ai' };
 const labels =
@@ -131,11 +133,12 @@ const labels =
                 <small>操作示意</small>
               </>
             </div>
-            <div class="si-window-content">
+            <div class="si-window-content flow-terminal-content">
               <div class="si-terminal">
                 <>
                   <span data-flow-open-terminal />
                   <p>粘贴命令 → 按回车运行</p>
+                  <TerminalScreenshot variant={method} platform="macos" />
                   <pre data-flow-example />
                   <small data-flow-result />
                 </>
@@ -179,33 +182,14 @@ const labels =
         </div>
         <div data-flow-panel="2" hidden>
           <div class="si-window">
-            <>
-              <div class="si-window-bar">
-                <>
-                  <span class="si-dots">● ● ●</span>
-                  <span>DDNSTO 控制台</span>
-                  <small>操作示意</small>
-                </>
-              </div>
-              <div class="si-window-content">
-                <>
-                  <div class="si-caption">发现新设备</div>
-                  <div class="si-device-card">
-                    <>
-                      <strong data-flow-device-name>我的设备</strong>
-                      <span class="si-online">确认在线</span>
-                      <p>发现设备 → 添加域名 → 打开链接验证</p>
-                    </>
-                  </div>
-                </>
-              </div>
-            </>
-          </div>
-          <div class="si-copy">
-            <>
-              <h4>找到刚安装的设备，添加第一个域名</h4>
-              <p>请使用刚才扫码的微信账号登录控制台。</p>
-            </>
+            <div class="si-window-bar">
+              <span class="si-dots">● ● ●</span>
+              <span>DDNSTO 控制台</span>
+              <small>页面演示</small>
+            </div>
+            <div class="si-window-content flow-console-content">
+              <ConsoleScenes />
+            </div>
           </div>
           <a
             class="si-action"
@@ -276,8 +260,16 @@ const labels =
   desktop-install-flow[hidden] {
     display: none;
   }
+  :global(#devices .install-guide desktop-install-flow .flow-console-content) {
+    height: auto;
+    padding: 16px;
+  }
   .si-steps {
     margin-top: 24px;
+  }
+  :global(#devices desktop-install-flow .flow-terminal-content) {
+    height: auto;
+    min-height: 224px;
   }
   .si-terminal pre {
     white-space: pre-wrap;

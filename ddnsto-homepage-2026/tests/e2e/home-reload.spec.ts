@@ -19,7 +19,7 @@ test('首页刷新保留浏览位置和锚点，导航仍正常', async ({ page 
   await expect
     .poll(() => page.evaluate(() => Math.abs(scrollY - 1500)))
     .toBeLessThan(5);
-  await page.locator('.hero-install-links a[href="#devices"]').click();
+  await page.getByRole('link', { name: '更多安装方式', exact: true }).click();
   await expect(page).toHaveURL(/#devices$/);
   await expect(page.locator('#devices h2')).toBeInViewport();
   // Keeping a fragment must not force a manually scrolled page back to it.

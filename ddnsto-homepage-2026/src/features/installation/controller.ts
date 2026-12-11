@@ -75,6 +75,20 @@ export class InstallationGuide extends HTMLElement {
   };
   private select(id: string) {
     this.active = id;
+    const terminalShot = this.querySelector<HTMLElement>(
+      '[data-terminal-screenshot]',
+    );
+    terminalShot?.setAttribute(
+      'platform',
+      id === 'terminal-windows'
+        ? 'windows'
+        : id === 'terminal-unix'
+          ? 'linux'
+          : id,
+    );
+    this.querySelectorAll('terminal-screenshot dialog').forEach((dialog) =>
+      (dialog as HTMLDialogElement).close(),
+    );
     const item = [...platforms, ...terminalPlatforms].find((p) => p.id === id)!;
     this.querySelector<HTMLElement>('[data-platform-title]')!.textContent =
       id === 'asusgo' ? 'ASUSGO/KoolCenter 官改/梅林' : item.label;
@@ -97,7 +111,7 @@ export class InstallationGuide extends HTMLElement {
           : ['zspace', 'ugreen'].includes(id)
             ? ['docker', 'ai']
             : ['linux', 'macos'].includes(id)
-              ? ['script', 'manual', 'ai']
+              ? ['manual', 'script', 'ai']
               : id.startsWith('terminal-')
                 ? ['script']
                 : id === 'windows'
@@ -148,7 +162,7 @@ export class InstallationGuide extends HTMLElement {
         panel.hidden = panel.dataset.containerPlatform !== id;
       },
     );
-    this.setMethod(methods[0]);
+    this.setMethod(['linux', 'macos'].includes(id) ? 'script' : methods[0]);
     this.querySelectorAll<HTMLElement>('[data-guide]').forEach(
       (p) => (p.hidden = p.dataset.guide !== id),
     );

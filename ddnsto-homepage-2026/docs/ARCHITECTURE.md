@@ -124,3 +124,7 @@ M6 已实现 /scenarios/[slug]/ 四页和 /devices/[slug]/ 十八页。场景事
 顶部桌面/手机导航、首页安装区域和文档中心均有入口。原在线文档阅读器继续独立工作，新手教程不依赖外部文档源。正式收录由 publishing.mjs 的 `/guide/` 条目控制，预览保持 noindex。
 
 2026-12-10 官网电脑安装引导：`DesktopFlow.astro` / `desktop-flow.ts` 管理 macOS、Linux 的底部三步图文和所有平台的 AI 安装扫码复制，复用 InstallAuthSession，不另建认证协议。`manualInstall.ts` 记录已核对的正式二进制下载包、架构和运行参数。原 InstallationGuide 继续管理平台/方式选择，切换时通知子流程清理；其他设备脚本与容器令牌弹窗保持原入口。图文暂为明确标注的 HTML 操作示意，实机截图尚待补齐。
+
+终端实机图片由 `TerminalScreenshot.astro` / `terminal-screenshot.ts` 展示：平台和安装方式选择图片，原生 dialog 支持放大、Esc/按钮/遮罩关闭及焦点返回。图片位于 public/images/installation/terminal：Linux/Windows 为实机截图，macOS 按用户授权使用明确标注的 SVG 操作示意图；缺失平台不回退到其他系统图片。扫码弹窗通过 .flow-dialog 独立定位，避免与图片弹窗混用。
+
+电脑安装第三步由 `ConsoleScenes.astro` 展示发现新设备、添加域名两张控制台场景图，图片来自 console-2026 实际界面配合本地演示数据，存放在 public/images/installation/console。原生 dialog 提供点击放大和关闭焦点返回，不调用控制台业务接口。

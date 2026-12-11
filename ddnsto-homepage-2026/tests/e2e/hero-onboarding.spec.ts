@@ -28,7 +28,7 @@ test('首屏三步键盘与快速切换保持单一面板，模拟不发业务�
 
 test('首屏安装入口选择正确设备，脚本入口可达', async ({ page }) => {
   await page.goto('/');
-  for (const id of ['macos', 'asusgo', 'openwrt']) {
+  for (const id of ['windows', 'macos', 'asusgo', 'openwrt']) {
     await page.locator(`.hero [data-install-platform="${id}"]`).click();
     await expect(page).toHaveURL(new RegExp(`platform=${id}#devices$`));
     await expect(page.locator(`[data-platform="${id}"]`)).toHaveAttribute(
@@ -41,6 +41,14 @@ test('首屏安装入口选择正确设备，脚本入口可达', async ({ page 
       ),
     ).toBeVisible();
   }
+  await page.getByRole('link', { name: '更多安装方式', exact: true }).click();
+  await expect(page.locator('[data-platform]').first()).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(
+    page.locator('.hero [data-install-platform="windows"]'),
+  ).toContainText('Windows 安装');
   await page.locator('.hero-install-links a[href="#install-options"]').click();
   await expect(page).toHaveURL(/#install-options$/);
   await expect(page.locator('[data-platform=terminal-unix]')).toHaveAttribute(
