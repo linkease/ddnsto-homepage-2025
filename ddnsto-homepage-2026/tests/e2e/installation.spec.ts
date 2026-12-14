@@ -53,7 +53,7 @@ test('all design platforms have matching illustrations, steps, links and reset s
       continue;
     }
     if (['linux', 'macos'].includes(p.id)) {
-      await expect(page.locator('[data-method=script]')).toHaveAttribute(
+      await expect(page.locator('[data-method=manual]')).toHaveAttribute(
         'aria-selected',
         'true',
       );
@@ -138,7 +138,7 @@ test('query selection and legacy platform links recover predictably', async ({
   await page.goto('/?platform=asusgo-legacy#devices');
   await expect(page.locator('[data-guide="asusgo"]')).toBeVisible();
   await page.goto('/?platform=linux&variant=arm64#devices');
-  await expect(page.locator('[data-method-panel=script]')).toBeVisible();
+  await expect(page.locator('[data-method-panel=manual]')).toBeVisible();
   await expect(page.locator('.install-branches')).toHaveCount(0);
   await page.locator('[data-platform="windows"]').click();
   await expect(page.locator('[data-selection-status]')).toBeHidden();

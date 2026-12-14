@@ -11,6 +11,7 @@ test('native clipboard receives the command after a long scan without a second c
     await route.fulfill({ json: { status: 'ready' } });
   });
   await page.goto('/?platform=macos#devices');
+  await page.locator('[data-method=script]').click();
   await page
     .locator('desktop-install-flow[method=script]')
     .getByRole('button', { name: '复制安装命令', exact: true })
@@ -40,6 +41,7 @@ test('cancelling a reserved clipboard write preserves existing clipboard data', 
 }) => {
   await mockInstallScan(page, { emptyPoll: true });
   await page.goto('/?platform=macos#devices');
+  await page.locator('[data-method=script]').click();
   await page.evaluate(() =>
     navigator.clipboard.writeText('clipboard-before-cancel'),
   );
@@ -73,6 +75,7 @@ test('HTTP scan explains the restriction and the first manual copy actually writ
     await route.fulfill({ json: { status: 'ready' } });
   });
   await page.goto('http://clipboard-preview.invalid/?platform=macos#devices');
+  await page.locator('[data-method=script]').click();
   const flow = page.locator('desktop-install-flow[method=script]');
   await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
   await new Promise((resolve) => setTimeout(resolve, 8000));

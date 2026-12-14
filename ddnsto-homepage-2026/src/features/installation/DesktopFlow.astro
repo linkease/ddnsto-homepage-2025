@@ -1,5 +1,6 @@
 ---
 import { site } from '@/config/site';
+import { manualPackages } from '@/content/manualInstall';
 import { installCommand } from '@/content/installMethods';
 import TerminalScreenshot from './TerminalScreenshot.astro';
 import ConsoleScenes from './ConsoleScenes.astro';
@@ -50,7 +51,7 @@ const labels =
               <div class="si-window">
                 <div class="si-window-bar">
                   <span class="si-dots">● ● ●</span>
-                  <span>DDNSTO · 手动安装</span>
+                  <span>DDNSTO · 程序下载</span>
                   <small>选择程序</small>
                 </div>
                 <div class="si-window-content flow-download">
@@ -59,18 +60,39 @@ const labels =
                       <span aria-hidden="true">↓</span>
                       <strong>DDNSTO 命令行程序</strong>
                     </div>
-                    <label class="flow-architecture">
-                      <span>目标设备架构</span>
-                      <select data-flow-arch aria-label="目标设备架构" />
-                    </label>
-                    <a
-                      class="si-action"
-                      data-flow-download
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <div class="flow-download-cards" data-flow-mac-downloads>
+                      {manualPackages.macos.architectures.map(
+                        ([arch, label]) => (
+                          <a
+                            href={manualPackages.macos.url}
+                            data-flow-download-arch={arch}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <strong>{label}</strong>
+                          </a>
+                        ),
+                      )}
+                    </div>
+                    <div
+                      class="flow-download-cards"
+                      data-flow-linux-download
+                      hidden
                     >
-                      下载二进制程序包
-                    </a>
+                      {manualPackages.linux.architectures.map(
+                        ([arch, label]) => (
+                          <a
+                            href={manualPackages.linux.url}
+                            data-flow-download-arch={arch}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <strong>{label}</strong>
+                          </a>
+                        ),
+                      )}
+                    </div>
+                    <select data-flow-arch aria-label="目标设备架构" hidden />
                   </div>
                 </div>
               </div>
@@ -302,7 +324,7 @@ const labels =
   }
   .flow-download-form {
     display: grid;
-    width: min(100%, 320px);
+    width: min(100%, 400px);
     min-width: 0;
     gap: 20px;
   }
@@ -316,6 +338,44 @@ const labels =
   .flow-download-title > span {
     font-size: 28px;
     color: var(--le-link);
+  }
+  .flow-download-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .flow-download-cards a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 100px;
+    padding: 12px 8px;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 12px;
+    background: var(--le-surface-content, #191c25);
+    text-align: center;
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .flow-download-cards a:hover,
+  .flow-download-cards a:focus-visible {
+    border-color: var(--le-link);
+  }
+  .flow-download-cards strong {
+    color: var(--le-text-primary);
+  }
+  .flow-download-cards span {
+    color: var(--le-link);
+  }
+  .flow-linux-download {
+    display: grid;
+    gap: 20px;
+  }
+  .flow-download-cards[hidden],
+  .flow-linux-download[hidden] {
+    display: none;
   }
   .flow-architecture {
     display: grid;

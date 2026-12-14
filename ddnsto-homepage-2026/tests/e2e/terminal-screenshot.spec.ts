@@ -4,6 +4,7 @@ test('Linux terminal thumbnails open the matching original and return focus', as
   page,
 }) => {
   await page.goto('/?platform=linux#devices');
+  await page.locator('[data-method=script]').click();
   const flow = page.locator('desktop-install-flow[method=script]');
   await flow.locator('[data-flow-step="1"]').click();
   const shot = flow.locator('terminal-screenshot');
@@ -26,7 +27,7 @@ test('Linux terminal thumbnails open the matching original and return focus', as
   await link.click();
   await shot.getByRole('button', { name: '关闭大图' }).click();
   await expect(link).toBeFocused();
-  await page.getByRole('tab', { name: '手动安装', exact: true }).click();
+  await page.getByRole('tab', { name: '程序下载', exact: true }).click();
   const manual = page.locator('desktop-install-flow[method=manual]');
   await manual.locator('[data-flow-step="1"]').click();
   await manual.locator('[data-shot-link]').click();
@@ -56,6 +57,7 @@ test('macOS illustrations are labelled and match script or manual installation',
   page,
 }) => {
   await page.goto('/?platform=macos#devices');
+  await page.locator('[data-method=script]').click();
   for (const method of ['script', 'manual']) {
     await page.locator(`[data-method="${method}"]`).click();
     const flow = page.locator(`desktop-install-flow[method="${method}"]`);

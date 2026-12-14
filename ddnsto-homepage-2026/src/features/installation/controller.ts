@@ -162,7 +162,7 @@ export class InstallationGuide extends HTMLElement {
         panel.hidden = panel.dataset.containerPlatform !== id;
       },
     );
-    this.setMethod(['linux', 'macos'].includes(id) ? 'script' : methods[0]);
+    this.setMethod(methods[0]);
     this.querySelectorAll<HTMLElement>('[data-guide]').forEach(
       (p) => (p.hidden = p.dataset.guide !== id),
     );

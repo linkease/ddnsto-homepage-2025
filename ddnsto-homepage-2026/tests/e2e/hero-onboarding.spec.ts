@@ -37,7 +37,7 @@ test('首屏安装入口选择正确设备，脚本入口可达', async ({ page 
     );
     await expect(
       page.locator(
-        id === 'macos' ? '[data-method-panel=script]' : `[data-guide="${id}"]`,
+        id === 'macos' ? '[data-method-panel=manual]' : `[data-guide="${id}"]`,
       ),
     ).toBeVisible();
   }

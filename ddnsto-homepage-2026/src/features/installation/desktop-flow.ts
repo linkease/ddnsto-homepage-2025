@@ -109,7 +109,8 @@ export class DesktopInstallFlow extends HTMLElement {
       : '等待脚本完成；若提示失败，按终端提示处理。';
     if (manual) {
       const pkg = manualPackages[mac ? 'macos' : 'linux'];
-      this.node<HTMLAnchorElement>('download').href = pkg.url;
+      this.node('mac-downloads').hidden = !mac;
+      this.node('linux-download').hidden = mac;
       this.node<HTMLAnchorElement>('directory').href = pkg.directory;
       this.node('download-note').textContent =
         `下载后解压，使用 ${manualBinary(this.platform, this.node<HTMLSelectElement>('arch').value)}。${mac ? 'Apple Silicon 对应 arm64，Intel 对应 x86_64。' : '进入解压后的 ddnsto-standard-4.2.9 目录。'}`;
@@ -132,6 +133,16 @@ export class DesktopInstallFlow extends HTMLElement {
     );
   }
   private onClick = (event: MouseEvent) => {
+    const download = (event.target as Element).closest<HTMLAnchorElement>(
+      '[data-flow-download-arch]',
+    );
+    if (download) {
+      this.node<HTMLSelectElement>('arch').value =
+        download.dataset.flowDownloadArch!;
+      this.session?.cancel();
+      this.configure();
+      return;
+    }
     const button = (event.target as Element).closest<HTMLButtonElement>(
       'button',
     );

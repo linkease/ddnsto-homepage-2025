@@ -66,7 +66,7 @@ test('method keyboard selection, unsupported platform recovery and terminal entr
   await expect(page.locator('[data-scan-state=idle]')).toBeVisible();
   await expect(page.locator('[data-preparation]')).toContainText('不要加 sudo');
   await page.locator('[data-platform=macos]').click();
-  await expect(page.locator('[data-method=script]')).toHaveAttribute(
+  await expect(page.locator('[data-method=manual]')).toHaveAttribute(
     'aria-selected',
     'true',
   );

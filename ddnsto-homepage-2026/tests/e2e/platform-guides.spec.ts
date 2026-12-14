@@ -119,7 +119,7 @@ test('latest tutorial modes retain official destinations and copy usable Compose
     }
     if (['linux', 'macos'].includes(id)) {
       await expect(page.locator('[data-method=software]')).toBeHidden();
-      await expect(page.locator('[data-method=script]')).toHaveAttribute(
+      await expect(page.locator('[data-method=manual]')).toHaveAttribute(
         'aria-selected',
         'true',
       );
