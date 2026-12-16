@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-test('accepted guide and its entry points are retained in static releases', () => {
+test('guide remains directly accessible without homepage or docs entry points', () => {
   const html = readFileSync(
     new URL('../dist/guide/index.html', import.meta.url),
     'utf8',
@@ -22,7 +22,7 @@ test('accepted guide and its entry points are retained in static releases', () =
     existsSync(new URL('../dist/images/guide/website.png', import.meta.url)),
   );
   for (const path of ['index.html', 'docs/index.html'])
-    assert.match(
+    assert.doesNotMatch(
       readFileSync(new URL('../dist/' + path, import.meta.url), 'utf8'),
       /href="\/guide\/"/,
     );
