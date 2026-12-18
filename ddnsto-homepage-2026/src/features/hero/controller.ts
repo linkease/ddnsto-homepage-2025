@@ -1,12 +1,14 @@
-/** Local three-step illustration. No installation, scanning or remote requests. */
+type PauseReason = 'mouse' | 'manual' | null;
+
+/** Three-step onboarding with links to the platform installation guides. */
 export class HeroOnboarding extends HTMLElement {
   private step = 0;
-  private timer?: ReturnType<typeof setTimeout>;
   private abort?: AbortController;
   private observer?: IntersectionObserver;
   private visible = false;
   private hovered = false;
-  private paused = false;
+  private pauseReason: PauseReason = null;
+  private toggle!: HTMLButtonElement;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private tabs: HTMLButtonElement[] = [];
 
@@ -14,29 +16,49 @@ export class HeroOnboarding extends HTMLElement {
     this.abort?.abort();
     this.abort = new AbortController();
     const { signal } = this.abort;
+    // Without JavaScript the anchors lead directly to each static guide.
+    for (const link of this.querySelectorAll<HTMLAnchorElement>(
+      'a[data-install-platform]',
+    )) {
+      link.hash = 'platform-guide';
+    }
     this.tabs = Array.from(this.querySelectorAll('[data-hero-step]'));
-    const toggle = this.querySelector<HTMLButtonElement>(
-      '.hero-motion-toggle',
-    )!;
-    toggle.hidden = false;
+    this.toggle = this.querySelector<HTMLButtonElement>('.hero-motion-toggle')!;
+    this.toggle.hidden = false;
+    this.addEventListener(
+      'animationend',
+      (event) => {
+        if (
+          event.animationName === 'hero-step' &&
+          event.target === this.querySelector('[data-hero-panel]:not([hidden])')
+        ) {
+          this.select((this.step + 1) % this.tabs.length);
+        }
+      },
+      { signal },
+    );
     this.addEventListener(
       'click',
       (event) => {
         const target = (event.target as Element).closest<HTMLElement>(
           'button,a',
         );
-        if (target?.dataset.heroStep !== undefined)
-          this.select(Number(target.dataset.heroStep));
-        if (target === toggle) {
-          this.paused = !this.paused;
-          toggle.setAttribute('aria-pressed', String(this.paused));
-          toggle.setAttribute(
-            'aria-label',
-            this.paused ? '播放首屏动画' : '暂停首屏动画',
-          );
-          toggle.textContent = this.paused ? '播放' : '暂停';
-          this.sync();
+        if (target === this.toggle) {
+          this.setPause(this.pauseReason ? null : 'manual');
+          if (!this.pauseReason) this.hovered = false;
+        } else {
+          if (this.pauseReason !== 'manual') {
+            const mouseClick = event.pointerType
+              ? event.pointerType === 'mouse'
+              : event.detail > 0 && this.hovered;
+            this.setPause(mouseClick ? 'mouse' : 'manual');
+          }
+          if (target?.dataset.heroStep !== undefined) {
+            this.select(Number(target.dataset.heroStep));
+            return;
+          }
         }
+        this.sync();
       },
       { signal },
     );
@@ -57,15 +79,20 @@ export class HeroOnboarding extends HTMLElement {
                   : -1;
         if (next < 0) return;
         event.preventDefault();
+        this.setPause('manual');
         this.select(next);
         this.tabs[next].focus();
       },
       { signal },
     );
     this.addEventListener(
-      'pointerenter',
+      'pointerover',
       (event) => {
-        if (event.pointerType === 'mouse') {
+        if (
+          event.pointerType === 'mouse' &&
+          !this.hovered &&
+          event.target !== this.toggle
+        ) {
           this.hovered = true;
           this.sync();
         }
@@ -74,7 +101,9 @@ export class HeroOnboarding extends HTMLElement {
     );
     this.addEventListener(
       'pointerleave',
-      () => {
+      (event) => {
+        if (event.pointerType !== 'mouse') return;
+        if (this.pauseReason === 'mouse') this.setPause(null);
         this.hovered = false;
         this.sync();
       },
@@ -106,7 +135,7 @@ export class HeroOnboarding extends HTMLElement {
     this.reduced.addEventListener(
       'change',
       () => {
-        if (this.reduced.matches) this.select(0);
+        if (this.reduced.matches && !this.pauseReason) this.select(0);
         this.sync();
       },
       { signal },
@@ -119,12 +148,23 @@ export class HeroOnboarding extends HTMLElement {
       { threshold: 0.15 },
     );
     this.observer.observe(this);
-    this.select(0);
+    this.setPause(this.pauseReason);
+    this.select(this.step);
   }
   disconnectedCallback() {
-    clearTimeout(this.timer);
     this.abort?.abort();
     this.observer?.disconnect();
+  }
+  private setPause(reason: PauseReason) {
+    this.pauseReason = reason;
+    const paused = reason !== null;
+    this.dataset.paused = String(paused);
+    this.toggle.setAttribute('aria-pressed', String(paused));
+    this.toggle.setAttribute(
+      'aria-label',
+      paused ? '播放首屏动画' : '暂停首屏动画',
+    );
+    this.toggle.textContent = paused ? '播放' : '暂停';
   }
   private select(step: number) {
     this.step = step;
@@ -143,19 +183,18 @@ export class HeroOnboarding extends HTMLElement {
     this.sync();
   }
   private sync() {
-    clearTimeout(this.timer);
-    const focused = this.contains(document.activeElement);
-    const animating =
+    // Mouse clicks can leave a tab focused after the pointer exits.
+    const focused =
+      this.querySelector(':focus-visible') !== null &&
+      document.activeElement !== this.toggle;
+    const running =
       this.isConnected &&
       this.visible &&
       !document.hidden &&
       !this.reduced.matches &&
-      !this.paused;
-    // Hover/focus holds the selected step without freezing its illustration.
-    const running = animating && !this.hovered && !focused;
-    this.dataset.animating = String(animating);
+      !this.pauseReason &&
+      !this.hovered &&
+      !focused;
     this.dataset.running = String(running);
-    if (running)
-      this.timer = setTimeout(() => this.select((this.step + 1) % 3), 5000);
   }
 }

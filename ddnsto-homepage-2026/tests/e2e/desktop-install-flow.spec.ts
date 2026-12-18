@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { mockInstallScan, TEST_DEVICE_TOKEN } from './install-helpers';
+import { wgetCommand, downloadCommand } from '../../src/content/installMethods';
+import {
+  authenticatedCommand,
+  mockInstallScan,
+  TEST_DEVICE_TOKEN,
+} from './install-helpers';
 
 test('desktop installation order, manual steps and authenticated AI copy', async ({
   page,
@@ -63,7 +68,30 @@ test('desktop installation order, manual steps and authenticated AI copy', async
     await expect(flow.locator('[data-flow-output]')).toBeHidden();
   }
   await flow.locator('[data-flow-step="0"]').click();
-  await flow.getByRole('button', { name: '再次复制安装命令' }).click();
+  await flow.locator('[data-flow-inline] button[data-flow-copy]').click();
+  const feedback = flow.locator(
+    '[data-flow-inline] .method-actions [role=status]',
+  );
+  await expect(feedback).toHaveText('复制成功');
+  await expect(feedback).toBeEmpty();
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => {
+      throw Error('denied');
+    };
+    document.execCommand = () => false;
+  });
+  await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
+  await expect(feedback).toContainText('手动复制');
+  await expect(flow.locator('[data-flow-output]')).toBeFocused();
+  expect(
+    await flow
+      .locator('[data-flow-output]')
+      .evaluate(
+        (field: HTMLTextAreaElement) =>
+          field.selectionEnd - field.selectionStart === field.value.length,
+      ),
+  ).toBe(true);
+  await expect(feedback).not.toHaveAttribute('data-copied');
   expect(calls.filter((c) => c === 'start')).toHaveLength(1);
   await page.getByRole('tab', { name: '程序下载', exact: true }).click();
   await expect(flow.locator('[data-flow-output]')).toHaveValue('');
@@ -149,6 +177,56 @@ test('copy denial remains truthful and cancelling QR discards late responses', a
   await expect(flow.locator('[data-flow-output]')).toHaveValue('');
 });
 
+test('扫码弹窗可见地淡出，关闭后可重新打开并继续扫码', async ({ page }) => {
+  const calls = await mockInstallScan(page, { emptyPoll: true });
+  await page.goto('/?platform=macos#devices');
+  // Some browsers remove a closed native dialog from the top layer immediately.
+  await page.addStyleTag({
+    content:
+      '.flow-dialog, .flow-dialog::backdrop { transition-behavior: normal !important }',
+  });
+  await page.locator('[data-method=script]').click();
+  const flow = page.locator('desktop-install-flow[method=script]');
+  const opener = flow.getByRole('button', {
+    name: '复制安装命令',
+    exact: true,
+  });
+  const dialog = flow.locator('dialog.flow-dialog');
+  const qr = dialog.locator('[data-flow-qr]');
+  await opener.click();
+  await expect(qr).toBeVisible();
+  await expect(dialog).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => calls.filter((call) => call === 'start').length)
+    .toBe(2);
+  await expect(dialog).toHaveCSS('opacity', '1');
+  await expect(qr).toBeVisible();
+  const [sawFade] = await Promise.all([
+    dialog.evaluate(
+      (element) =>
+        new Promise<boolean>((resolve) => {
+          const box = element as HTMLDialogElement;
+          const sample = () => {
+            if (!box.open) return resolve(false);
+            const opacity = Number(getComputedStyle(box).opacity);
+            if (opacity > 0 && opacity < 1) return resolve(true);
+            requestAnimationFrame(sample);
+          };
+          box.addEventListener('click', () => requestAnimationFrame(sample), {
+            once: true,
+          });
+        }),
+    ),
+    dialog.getByRole('button', { name: '关闭扫码弹窗' }).click(),
+  ]);
+  expect(sawFade).toBe(true);
+  await expect(dialog).toBeHidden();
+  await expect(qr).not.toHaveAttribute('src');
+});
+
 test('terminal examples start flush left and macOS download cards share a row', async ({
   page,
 }) => {
@@ -177,4 +255,33 @@ test('terminal examples start flush left and macOS download cards share a row', 
   expect(await manual.locator('pre').textContent()).toBe(
     '点击“复制运行命令”，扫码生成专属命令。',
   );
+});
+
+test('设备脚本切换下载方式共用本次扫码，清除后可再次获取', async ({ page }) => {
+  const calls = await mockInstallScan(page);
+  await page.goto('/?platform=synology#devices');
+  await page.locator('[data-method=script]').click();
+  const flow = page.locator('desktop-install-flow[method=script]');
+  await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
+  await expect(flow.locator('[data-flow-dialog-output]')).toHaveValue(
+    new RegExp(TEST_DEVICE_TOKEN),
+  );
+  await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
+  for (const [variant, template] of [
+    ['wget', wgetCommand],
+    ['download', downloadCommand],
+  ]) {
+    await flow.getByLabel('下载方式').selectOption(variant);
+    await expect(flow.locator('[data-flow-output]')).toHaveValue(
+      authenticatedCommand(template),
+    );
+    await flow
+      .getByRole('button', { name: '复制安装命令', exact: true })
+      .click();
+    await expect(flow.locator('[data-flow-status]')).toHaveText('复制成功');
+  }
+  expect(calls.filter((action) => action === 'start')).toHaveLength(1);
+  await flow.getByRole('button', { name: '清除本页令牌' }).click();
+  await expect(flow.locator('[data-flow-output]')).toHaveValue('');
+  await expect(flow.locator('[data-flow-acquire] button')).toBeFocused();
 });

@@ -56,7 +56,7 @@ test('设备内容页返回所选设备的交互指南', async ({ page }) => {
   await expect(page).toHaveURL(/\/devices\/istoreos\/$/);
   await expect(page.locator('.footer-assistant a')).toHaveAttribute(
     'href',
-    'https://ai.koolcenter.com/',
+    'https://ai.koolcenter.com/kaiweave/',
   );
   await expect(page.locator('.footer-assistant a')).toBeVisible();
   await page.getByRole('link', { name: '打开交互安装指南' }).click();

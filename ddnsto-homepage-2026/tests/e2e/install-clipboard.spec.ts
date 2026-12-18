@@ -89,13 +89,25 @@ test('HTTP scan explains the restriction and the first manual copy actually writ
   expect(state.secure).toBe(false);
   expect(state.status).toContain('当前为 HTTP 页面');
   await expect(
-    flow.getByRole('button', { name: '再次复制', exact: true }),
-  ).toHaveCount(0);
+    flow.getByRole('button', { name: '复制命令', exact: true }),
+  ).toBeFocused();
+  expect(
+    await flow
+      .locator('[data-flow-dialog-output]')
+      .evaluate(
+        (field: HTMLTextAreaElement) =>
+          field.selectionStart === field.selectionEnd,
+      ),
+  ).toBe(true);
   await flow.getByRole('button', { name: '复制命令', exact: true }).click();
   await expect(flow.locator('[data-flow-copy-status]')).toHaveText('复制成功');
   await expect(
     flow.getByRole('button', { name: '再次复制', exact: true }),
   ).toBeVisible();
+  await flow.getByRole('button', { name: '再次复制', exact: true }).click();
+  await expect(flow.locator('[data-flow-copy-status]')).toHaveText(
+    state.status,
+  );
   await page.goto(baseURL!);
   await context.grantPermissions(['clipboard-read']);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(

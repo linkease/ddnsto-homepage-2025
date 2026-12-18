@@ -7,6 +7,7 @@ import {
   downloadCommand,
 } from '../../src/content/installMethods';
 import {
+  mockInstallScan,
   prepareAuthenticatedCommand,
   authenticatedCommand,
   TEST_DEVICE_TOKEN,
@@ -27,24 +28,29 @@ test('method keyboard selection, unsupported platform recovery and terminal entr
   await tabs.first().focus();
   await page.keyboard.press('ArrowRight');
   await expect(tabs.nth(1)).toBeFocused();
-  await page
-    .getByRole('button', { name: '扫码获取安装命令', exact: true })
-    .click();
-  await expect(page.locator('[data-scan-state=scanning]')).toContainText(
+  const flow = page.locator('desktop-install-flow[method=script]');
+  const acquire = flow.getByRole('button', {
+    name: '复制安装命令',
+    exact: true,
+  });
+  await acquire.click();
+  await expect(flow.locator('[data-flow-auth-status]')).toContainText(
     '请求失败',
   );
-  await page.getByRole('button', { name: '取消', exact: true }).click();
-  await expect(page.locator('[data-scan-state=idle]')).toBeVisible();
-  await prepareAuthenticatedCommand(page);
-  await expect(page.locator('.si-command')).toContainText(
-    'device-token-fixture',
+  await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
+  await mockInstallScan(page);
+  await acquire.click();
+  await expect(flow.locator('[data-flow-dialog-output]')).toHaveValue(
+    /device-token-fixture/,
   );
+  await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
   await tabs.nth(2).click();
   await expect(
     page.getByRole('textbox', { name: 'AI 安装提示词' }),
   ).toHaveValue('');
   await tabs.nth(1).click();
-  await expect(page.locator('[data-scan-state=idle]')).toBeVisible();
+  await expect(acquire).toBeVisible();
+  await expect(flow.locator('[data-flow-output]')).toHaveValue('');
   await page.locator('[data-platform=docker]').click();
   await expect(page.locator('[data-method=script]')).toBeHidden();
   await expect(tabs.first()).toHaveText('命令安装');
@@ -89,7 +95,7 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
       },
     }),
   );
-  await page.goto('/#devices');
+  await page.goto('/?platform=terminal-unix#devices');
   await prepareAuthenticatedCommand(page);
   for (const [key, value] of [
     ['primary', installCommand],
@@ -107,6 +113,7 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
     );
     await expect(block.locator('[data-copy-status]')).toContainText('已复制');
   }
+  await page.locator('[data-platform=easepi]').click();
   await page.locator('#method-ai').click();
   const ai = page.locator('desktop-install-flow[method=ai]');
   await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();

@@ -843,6 +843,7 @@
   display: block;
   width: 100%;
   min-height: 218px;
+  margin-bottom: 12px;
   resize: vertical;
   box-sizing: border-box;
   padding: 14px;
@@ -855,6 +856,16 @@
   line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+#devices .ai-install-prompt::placeholder {
+  color: #96a2b4;
+  opacity: 1;
+}
+#devices .ai-install-guide .method-actions button {
+  background: rgb(0 240 255 / 10%);
+}
+#devices .ai-install-guide .method-actions button:hover {
+  background: rgb(0 240 255 / 16%);
 }
 #devices .ai-install-prompt:focus-visible {
   outline: 2px solid rgb(81, 191, 201);
@@ -902,7 +913,9 @@
   color: rgb(124, 218, 225);
   padding: 4px 10px;
 }
-#devices .command-copy-success {
+#devices
+  [data-command-block]:not([data-command-block='ai'])
+  .si-copy-status[data-copied]:not(:empty) {
   margin: 12px 0px;
   padding: 12px 14px;
   border: 1px solid rgba(85, 200, 155, 0.314);
@@ -1057,7 +1070,10 @@
 #devices .install-platform-grid button[aria-pressed='false'] span {
   visibility: hidden;
 }
-#devices [data-scan-state] {
+#devices .script-acquire {
+  margin-block: 18px;
+}
+#devices .script-scan-card[data-scan-state] {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1106,15 +1122,6 @@
 #devices .method-details summary {
   font-size: 12px;
   line-height: 1.5;
-}
-
-#devices [data-login-qr] {
-  width: 224px;
-  height: 224px;
-  max-width: 100%;
-  object-fit: contain;
-  border-radius: 8px;
-  margin: 8px auto;
 }
 
 /* Synology package selection, matching the current installation reference. */

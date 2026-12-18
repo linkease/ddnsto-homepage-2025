@@ -25,7 +25,7 @@
   animation: hero-glow-breathe 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   animation-play-state: paused;
 }
-.hero:has(.hero-workflow[data-animating='true']) .hero-glow-primary {
+.hero:has(.hero-workflow[data-running='true']) .hero-glow-primary {
   animation-play-state: running;
 }
 @keyframes hero-glow-breathe {
@@ -283,20 +283,24 @@
   z-index: 2;
 }
 .hero-workflow:hover .hero-motion-toggle,
+.hero-workflow[data-paused='true'] .hero-motion-toggle,
 .hero-motion-toggle:focus-visible {
   opacity: 1;
 }
-.hero-workflow[data-animating='false'] .hero-workflow-diagram * {
+.hero-workflow[data-running='false'] .hero-workflow-diagram,
+.hero-workflow[data-running='false'] .hero-workflow-diagram * {
   animation-play-state: paused !important;
 }
 .hero-workflow-diagram {
-  animation: hero-panel-in 0.2s ease both;
+  /* The entrance takes 200ms. Its animationend also advances the five-second step. */
+  animation: hero-step 5s ease both;
 }
-@keyframes hero-panel-in {
+@keyframes hero-step {
   from {
     opacity: 0;
     transform: translateY(8px);
   }
+  4%,
   to {
     opacity: 1;
     transform: none;
@@ -400,4 +404,10 @@
 .hero-value,
 .hero-downloads {
   max-width: 900px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-motion-toggle {
+    display: none;
+  }
 }

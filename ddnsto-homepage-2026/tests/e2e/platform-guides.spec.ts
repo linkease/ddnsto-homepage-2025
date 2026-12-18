@@ -23,6 +23,9 @@ test('container methods, keyboard switching and exact template copies', async ({
   expect(await page.evaluate(() => (window as any).copiedTemplate)).toBe(
     await compose.locator('code').textContent(),
   );
+  const status = compose.locator('[data-template-status]').first();
+  await expect(status).toContainText('已复制');
+  await expect(status).toBeEmpty();
   await page.locator('[data-method=compose]').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-method=docker]')).toBeFocused();
@@ -159,6 +162,28 @@ test('each script platform uses the approved concise introductory copy', async (
     await page.locator(`[data-platform=${id}]`).click();
     if (id !== 'terminal-unix')
       await page.locator('[data-method=script]').click();
+    if (id !== 'terminal-unix') {
+      const flow = page.locator('desktop-install-flow[method=script]');
+      await expect(flow.locator('[data-flow-command-preview]')).toBeVisible();
+      await expect(flow.locator('[data-flow-step] b')).toHaveText([
+        '获取安装命令',
+        '运行安装命令',
+        '前往控制台',
+      ]);
+      await flow.locator('[data-flow-step="1"]').click();
+      await expect(flow.locator('[data-flow-preparation]')).toBeVisible();
+      if (id === 'asusgo' || id === 'synology') {
+        await flow.getByText('适配范围与安装前提', { exact: true }).click();
+        await expect(flow.locator('[data-flow-requirements]')).toContainText(
+          id === 'asusgo' ? 'JFFS' : 'DS220j',
+        );
+      }
+      await flow.locator('[data-flow-step="2"]').click();
+      await expect(
+        flow.getByRole('link', { name: '前往控制台，添加域名' }),
+      ).toBeVisible();
+      continue;
+    }
     const guide = page.locator('[data-script-guide]');
     await expect(guide.locator('.method-intro')).toHaveText(
       '在被访问设备上运行。脚本自动识别受支持的平台，安装或更新 DDNSTO。',

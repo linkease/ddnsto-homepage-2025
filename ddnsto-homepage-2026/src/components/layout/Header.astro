@@ -2,6 +2,7 @@
 import { navigation } from '@/config/navigation';
 import Icon from '@/components/ui/Icon.astro';
 import { site } from '@/config/site';
+import { support } from '@/content/commerce';
 const inDocs = Astro.url.pathname.startsWith('/docs/');
 const isHome = Astro.url.pathname === '/';
 const navHref = (href: string) =>
@@ -27,7 +28,7 @@ const navHref = (href: string) =>
     <div class="header-actions">
       <a
         class="ai-link"
-        href="https://ai.koolcenter.com/"
+        href={support.ai}
         target="_blank"
         rel="noopener noreferrer"
         ><svg
@@ -97,10 +98,7 @@ const navHref = (href: string) =>
     {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}<a
       href={site.docsUrl}
       aria-current={inDocs ? 'page' : undefined}>官方文档</a
-    ><a
-      href="https://ai.koolcenter.com/"
-      target="_blank"
-      rel="noopener noreferrer">AI 助手</a
+    ><a href={support.ai} target="_blank" rel="noopener noreferrer">AI 助手</a
     ><a
       data-console-section="navbar_mobile"
       href={site.consoleUrl}

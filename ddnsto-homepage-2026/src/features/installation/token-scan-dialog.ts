@@ -1,3 +1,4 @@
+import { setCopyFeedback } from './copy-feedback';
 import { trackEvent, type TokenPlatform } from '../../lib/analytics';
 import { createInstallAuthApi } from '../install-auth/api';
 import { InstallAuthSession, type AuthState } from '../install-auth/session';
@@ -35,7 +36,7 @@ export class TokenScanDialog extends HTMLElement {
       'cancel',
       (event) => {
         event.preventDefault();
-        this.dismiss();
+        void this.closeWithTransition();
       },
       { signal },
     );
@@ -57,6 +58,7 @@ export class TokenScanDialog extends HTMLElement {
     const target = event.target as Element;
     const opener = target.closest<HTMLButtonElement>('[data-token-scan]');
     if (opener) {
+      this.dialog.removeAttribute('data-closing');
       this.reset();
       this.opener = opener;
       const platform = opener.dataset.tokenPlatform;
@@ -81,8 +83,9 @@ export class TokenScanDialog extends HTMLElement {
       this.dismiss();
   };
   private onClick = (event: MouseEvent) => {
+    if (this.dialog.hasAttribute('data-closing')) return;
     const target = event.target as Element;
-    if (target.closest('[data-token-close]')) this.dismiss();
+    if (target.closest('[data-scan-close]')) void this.closeWithTransition();
     else if (target.closest('[data-token-retry]')) void this.session?.start();
     else if (target.closest('[data-token-copy]')) void this.copy();
     else if (target === this.dialog) {
@@ -93,7 +96,7 @@ export class TokenScanDialog extends HTMLElement {
         event.clientY < r.top ||
         event.clientY > r.bottom
       )
-        this.dismiss();
+        void this.closeWithTransition();
     }
   };
   private reset() {
@@ -102,7 +105,17 @@ export class TokenScanDialog extends HTMLElement {
     this.copyCounted = false;
     this.attribution = undefined;
   }
+  private async closeWithTransition() {
+    const dialog = this.dialog;
+    if (!dialog.open || dialog.hasAttribute('data-closing')) return;
+    dialog.setAttribute('data-closing', '');
+    this.reset();
+    const version = this.version;
+    await Promise.allSettled(dialog.getAnimations().map((a) => a.finished));
+    if (version === this.version) this.dismiss();
+  }
   private dismiss = () => {
+    this.dialog.removeAttribute('data-closing');
     this.reset();
     if (this.dialog.open) {
       this.dialog.close();
@@ -112,6 +125,11 @@ export class TokenScanDialog extends HTMLElement {
   };
   private render = (state: AuthState) => {
     const version = ++this.version;
+    if (state.phase === 'cancelled' && this.dialog.hasAttribute('data-closing'))
+      return;
+    this.node('qr-frame').hidden = !['loading', 'scanning', 'syncing'].includes(
+      state.phase,
+    );
     const qr = this.node<HTMLImageElement>('qr');
     qr.hidden = true;
     qr.removeAttribute('src');
@@ -122,7 +140,7 @@ export class TokenScanDialog extends HTMLElement {
       ? this.session?.getDeviceToken() || ''
       : '';
     this.node<HTMLButtonElement>('copy').disabled = !ready;
-    this.node('copy-status').textContent = '';
+    setCopyFeedback(this.node('copy-status'), '');
     const fallback = this.node<HTMLTextAreaElement>('fallback');
     fallback.hidden = true;
     fallback.value = '';
@@ -144,7 +162,7 @@ export class TokenScanDialog extends HTMLElement {
         .then((module) =>
           module.default.toDataURL(state.qrValue, {
             margin: 2,
-            width: 224,
+            width: 256,
             errorCorrectionLevel: 'M',
           }),
         )
@@ -171,6 +189,7 @@ export class TokenScanDialog extends HTMLElement {
         })
         .catch(() => {
           if (version !== this.version || !this.dialog.open) return;
+          this.node('qr-frame').hidden = true;
           this.node('auth-status').textContent =
             '二维码生成失败，请刷新二维码。';
           this.node('retry').hidden = false;
@@ -187,6 +206,8 @@ export class TokenScanDialog extends HTMLElement {
     const version = this.version;
     const button = this.node<HTMLButtonElement>('copy');
     button.disabled = true;
+    setCopyFeedback(this.node('copy-status'), '');
+    this.node('fallback').hidden = true;
     let copied = false;
     try {
       try {
@@ -216,18 +237,25 @@ export class TokenScanDialog extends HTMLElement {
           input.remove();
         }
       }
-      this.node('copy-status').textContent = copied
-        ? '令牌已复制，请填写到设备配置中。'
-        : '复制失败，请手动选择令牌复制。';
+      setCopyFeedback(
+        this.node('copy-status'),
+        copied
+          ? '令牌已复制，请填写到设备配置中。'
+          : '复制失败，请手动选择令牌复制。',
+        copied ? '' : undefined,
+      );
       if (!copied) {
         const field = this.node<HTMLTextAreaElement>('fallback');
         field.value = token;
         field.hidden = false;
         field.focus();
         field.select();
-      } else button.focus({ preventScroll: true });
+      }
     } finally {
-      if (version === this.version) button.disabled = false;
+      if (version === this.version) {
+        button.disabled = false;
+        if (copied) button.focus({ preventScroll: true });
+      }
     }
   }
 }

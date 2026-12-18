@@ -1,9 +1,13 @@
+import { setCopyFeedback } from './copy-feedback';
 import { reserveClipboardWrite } from './pending-clipboard';
 import { InstallAuthSession, type AuthState } from '../install-auth/session';
 import { createInstallAuthApi } from '../install-auth/api';
 import { buildInstallCommand } from '../install-auth/commands.mjs';
 import {
   aiPrompt,
+  deviceScriptLabels,
+  downloadCommand,
+  wgetCommand,
   installCommand,
   preparation,
 } from '@/content/installMethods';
@@ -13,6 +17,13 @@ import {
   manualCommand,
 } from '@/content/manualInstall';
 
+const deviceRequirements: Record<string, string> = {
+  asusgo:
+    '必须有兼容的软件中心并开启 SSH；原厂固件不代表支持，脚本不会刷机或安装软件中心。rogsoft RT-AX86U 已完成实机验证，其他渠道和机型尚未全部验收。需要受支持的 JFFS 挂载、至少 96 MiB 可用空间及 HTTPS / SHA256 校验工具。安装时不要同时在软件中心修改 Token。不满足条件请用手动安装，不要强制重装。',
+  synology:
+    '群晖已验证 DS220j / DSM 7.1。ARM64 仅支持已验证的 DS220j 兼容路径，其他机型尚未完成实机验收。脚本使用默认安装卷；旧配置残留或账号不匹配时停止，不自动删除配置。',
+};
+
 /** Step navigation is instructional, never evidence that installation completed. */
 export class DesktopInstallFlow extends HTMLElement {
   private session?: InstallAuthSession;
@@ -21,6 +32,7 @@ export class DesktopInstallFlow extends HTMLElement {
   private qrVersion = 0;
   private opener?: HTMLButtonElement;
   private value = '';
+  private dialogCopyHint = '';
   private pendingCopy?: ReturnType<typeof reserveClipboardWrite>;
   private get method() {
     return this.getAttribute('method')!;
@@ -43,7 +55,11 @@ export class DesktopInstallFlow extends HTMLElement {
     this.addEventListener('click', this.onClick, { signal });
     this.addEventListener(
       'change',
-      () => {
+      (event) => {
+        if ((event.target as Element).matches('[data-flow-command-variant]')) {
+          this.selectCommandVariant();
+          return;
+        }
         // An architecture change invalidates the previously generated command.
         this.session?.cancel();
         this.configure();
@@ -68,6 +84,7 @@ export class DesktopInstallFlow extends HTMLElement {
   private reset = () => {
     this.version++;
     this.qrVersion++;
+    this.dialog.removeAttribute('data-closing');
     this.querySelectorAll('dialog').forEach((dialog) => dialog.close());
     this.session?.cancel();
     this.value = '';
@@ -81,6 +98,13 @@ export class DesktopInstallFlow extends HTMLElement {
         ...pkg.architectures.map(([id, label]) => new Option(label, id)),
       );
     }
+    if (this.method === 'script') {
+      this.node<HTMLSelectElement>('command-variant').value = 'primary';
+      this.node('variant-note').hidden = true;
+      this.querySelectorAll('details').forEach(
+        (detail) => (detail.open = false),
+      );
+    }
     this.step(0);
     this.configure();
   };
@@ -92,9 +116,19 @@ export class DesktopInstallFlow extends HTMLElement {
     );
     const mac = this.platform === 'macos';
     const manual = this.method === 'manual';
-    this.node('terminal-title').textContent = mac
-      ? 'macOS · 终端'
-      : 'Linux · 终端 / SSH';
+    const deviceLabel = deviceScriptLabels[this.platform];
+    if (!manual) {
+      this.node('device-options').hidden = !deviceLabel;
+      this.node('device-requirements').hidden = !deviceLabel;
+      const requirements = this.node('requirements');
+      requirements.textContent = deviceRequirements[this.platform] || '';
+      requirements.hidden = !requirements.textContent;
+    }
+    this.node('terminal-title').textContent = deviceLabel
+      ? `${deviceLabel} · 终端 / SSH`
+      : mac
+        ? 'macOS · 终端'
+        : 'Linux · 终端 / SSH';
     this.node('open-terminal').textContent = mac
       ? '⌘ + 空格 → 搜索“终端” → 打开'
       : '打开目标设备终端，或通过 SSH 登录';
@@ -133,6 +167,7 @@ export class DesktopInstallFlow extends HTMLElement {
     );
   }
   private onClick = (event: MouseEvent) => {
+    if (this.dialog.hasAttribute('data-closing')) return;
     const download = (event.target as Element).closest<HTMLAnchorElement>(
       '[data-flow-download-arch]',
     );
@@ -149,7 +184,10 @@ export class DesktopInstallFlow extends HTMLElement {
     if (!button) return;
     if (button.hasAttribute('data-flow-step'))
       this.step(Number(button.dataset.flowStep));
-    else if (button.hasAttribute('data-flow-close')) this.close();
+    else if (button.hasAttribute('data-flow-clear')) {
+      this.reset();
+      this.node('acquire').querySelector('button')?.focus();
+    } else if (button.hasAttribute('data-scan-close')) this.close();
     else if (button.hasAttribute('data-flow-retry')) {
       this.pendingCopy?.cancel();
       this.pendingCopy = reserveClipboardWrite();
@@ -166,10 +204,17 @@ export class DesktopInstallFlow extends HTMLElement {
       void this.session?.start();
     }
   };
-  private close() {
-    this.dialog.close();
-    // Successful commands survive dismissing the QR dialog, not leaving the guide.
+  private async close() {
+    const dialog = this.dialog;
+    if (!dialog.open || dialog.hasAttribute('data-closing')) return;
+    dialog.setAttribute('data-closing', '');
     if (!this.value) this.session?.cancel();
+    const qrVersion = this.qrVersion;
+    await Promise.allSettled(dialog.getAnimations().map((a) => a.finished));
+    if (qrVersion !== this.qrVersion || !dialog.open) return;
+    dialog.close();
+    dialog.removeAttribute('data-closing');
+    if (!this.value) this.render({ phase: 'cancelled' });
     const focusTarget = this.opener?.checkVisibility()
       ? this.opener
       : this.querySelector<HTMLButtonElement>(
@@ -183,13 +228,20 @@ export class DesktopInstallFlow extends HTMLElement {
       this.pendingCopy?.cancel();
       this.pendingCopy = undefined;
     }
+    // Stop scan work immediately, but keep its last frame visible until close().
+    if (state.phase === 'cancelled' && this.dialog.hasAttribute('data-closing'))
+      return;
+    this.node('qr-frame').hidden = !['loading', 'scanning', 'syncing'].includes(
+      state.phase,
+    );
     this.node<HTMLImageElement>('qr').hidden = true;
     this.node<HTMLImageElement>('qr').removeAttribute('src');
     this.node('ready').hidden = state.phase !== 'authenticated';
     this.node('retry').hidden = !['error', 'expired'].includes(state.phase);
     if (state.phase !== 'authenticated') {
-      this.node('status').textContent = '';
-      this.node('copy-status').textContent = '';
+      this.dialogCopyHint = '';
+      setCopyFeedback(this.node('status'), '');
+      setCopyFeedback(this.node('copy-status'), '');
       this.node('ready').querySelector<HTMLButtonElement>(
         '[data-flow-copy]',
       )!.textContent = this.method === 'ai' ? '复制提示词' : '复制命令';
@@ -242,17 +294,21 @@ export class DesktopInstallFlow extends HTMLElement {
         : state.phase === 'expired'
           ? '二维码已过期，请重新扫码。'
           : state.phase === 'scanning'
-            ? '请用微信扫码确认账号；微信内可长按识别。'
-            : '正在获取二维码或确认账号…';
+            ? '用微信扫一扫，或在微信内长按二维码识别。'
+            : state.phase === 'syncing'
+              ? '正在确认账号…'
+              : '正在获取二维码…';
     if (state.phase === 'scanning') {
       void import('qrcode')
         .then((m) =>
-          m.default.toDataURL(state.qrValue, { width: 224, margin: 2 }),
+          m.default.toDataURL(state.qrValue, { width: 256, margin: 2 }),
         )
-        .then((url) => {
+        .then(async (url) => {
           if (qrVersion !== this.qrVersion || !this.isConnected) return;
           const qr = this.node<HTMLImageElement>('qr');
           qr.src = url;
+          await qr.decode();
+          if (qrVersion !== this.qrVersion || !this.isConnected) return;
           qr.hidden = false;
         })
         .catch(() => {
@@ -262,13 +318,43 @@ export class DesktopInstallFlow extends HTMLElement {
         });
     }
   };
+  private selectCommandVariant() {
+    const token = this.session?.getDeviceToken();
+    if (!token) return;
+    const variant = this.node<HTMLSelectElement>('command-variant').value;
+    const template =
+      variant === 'wget'
+        ? wgetCommand
+        : variant === 'download'
+          ? downloadCommand
+          : installCommand;
+    this.version++;
+    this.value = buildInstallCommand(template, token);
+    this.node<HTMLTextAreaElement>('output').value = this.value;
+    this.node<HTMLTextAreaElement>('dialog-output').value = this.value;
+    this.node('status').textContent = '';
+    this.node('copy-status').textContent = '';
+    this.node('inline').querySelector('button[data-flow-copy]')!.textContent =
+      '复制安装命令';
+    const note = this.node('variant-note');
+    note.textContent =
+      variant === 'wget'
+        ? '需要支持证书校验的 GNU wget，遇到重定向或选项不支持时请使用 curl。'
+        : variant === 'download'
+          ? '脚本会在私有临时目录中下载，校验首行后运行，退出时清理临时文件。'
+          : '';
+    note.hidden = !note.textContent;
+  }
   private async copy(automatic = false) {
     const value = this.value;
     if (!value) return;
     const version = ++this.version;
     const pending = this.pendingCopy;
     this.pendingCopy = undefined;
-    this.node('copy-status').textContent = '正在复制…';
+    const status = this.node('status');
+    const inline = !this.dialog.open && this.method !== 'ai';
+    setCopyFeedback(status, inline ? '正在复制…' : '');
+    setCopyFeedback(this.node('copy-status'), '正在复制…');
     let copied = pending ? await pending.complete(value) : false;
     if (version !== this.version || !this.isConnected) return;
     try {
@@ -280,7 +366,8 @@ export class DesktopInstallFlow extends HTMLElement {
       /* HTTP and browser permissions use the selection fallback. */
     }
     if (version !== this.version || !this.isConnected) return;
-    if (!copied) {
+    const usedSelection = !copied;
+    if (usedSelection) {
       const field = document.createElement('textarea');
       field.value = value;
       field.style.cssText =
@@ -303,26 +390,55 @@ export class DesktopInstallFlow extends HTMLElement {
         : !window.isSecureContext
           ? `当前为 HTTP 页面，浏览器未允许自动复制。请点击“复制${content}”。`
           : `浏览器未允许自动复制，请点击“复制${content}”，或选中文本手动复制。`;
-    this.node('dialog-title').textContent = copied
-      ? this.method === 'ai'
-        ? 'AI 安装提示词已复制'
-        : '安装命令已复制'
-      : this.method === 'ai'
-        ? 'AI 安装提示词已生成'
-        : '专属命令已生成';
-    this.node('ready').querySelector<HTMLButtonElement>(
-      '[data-flow-copy]',
-    )!.textContent = copied ? '再次复制' : `复制${content}`;
+    if (automatic) this.dialogCopyHint = copied ? '' : message;
+    const title =
+      this.method === 'ai' ? 'AI 安装提示词已生成' : '专属命令已生成';
+    const copiedTitle =
+      this.method === 'ai' ? 'AI 安装提示词已复制' : '安装命令已复制';
+    const dialogCopy =
+      this.node('ready').querySelector<HTMLButtonElement>('[data-flow-copy]')!;
     const inlineCopy = this.querySelector<HTMLButtonElement>(
       '[data-flow-inline] [data-flow-copy]',
     );
+    setCopyFeedback(
+      this.node('dialog-title'),
+      copied ? copiedTitle : title,
+      copied ? title : undefined,
+    );
+    setCopyFeedback(
+      dialogCopy,
+      copied ? '再次复制' : `复制${content}`,
+      copied ? `复制${content}` : undefined,
+    );
     if (inlineCopy)
-      inlineCopy.textContent = copied ? '再次复制安装命令' : '复制安装命令';
-    this.node('copy-status').textContent = message;
-    this.node('status').textContent = message;
-    if (this.dialog.open)
-      this.node<HTMLTextAreaElement>('dialog-output').focus({
-        preventScroll: true,
-      });
+      setCopyFeedback(
+        inlineCopy,
+        copied ? '再次复制安装命令' : '复制安装命令',
+        copied ? '复制安装命令' : undefined,
+      );
+    setCopyFeedback(
+      this.node('copy-status'),
+      message,
+      copied ? this.dialogCopyHint : undefined,
+    );
+    if (inline || !copied || this.method === 'ai') {
+      setCopyFeedback(status, message, copied ? '' : undefined);
+    }
+    if (
+      inline &&
+      copied &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      status.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 180 });
+
+    if (this.dialog.open) {
+      dialogCopy.focus({ preventScroll: true });
+    } else if (!copied) {
+      const field = this.node<HTMLTextAreaElement>('output');
+      field.focus({ preventScroll: true });
+      field.select();
+    } else if (usedSelection) {
+      (inlineCopy ?? this.opener)?.focus({ preventScroll: true });
+    }
   }
 }

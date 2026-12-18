@@ -47,7 +47,7 @@ export async function mockInstallScan(
 }
 export async function prepareAuthenticatedCommand(page: Page) {
   await mockInstallScan(page);
-  await page.getByRole('tab', { name: /一键脚本/ }).click();
+
   await page
     .getByRole('button', { name: '扫码获取安装命令', exact: true })
     .click();

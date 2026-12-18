@@ -39,6 +39,10 @@ test('every container token entry opens a fresh scan dialog, copies and clears',
       await opener.click();
       openings++;
       await expect(dialog).toBeVisible();
+      await expect(dialog).toHaveAccessibleName('扫码获取令牌');
+      await expect(
+        dialog.getByText('关闭后清空本次状态，下次需重新扫码。'),
+      ).toBeVisible();
       await expect(dialog.locator('[data-token-value]')).toHaveText(
         TEST_DEVICE_TOKEN,
       );
@@ -48,6 +52,11 @@ test('every container token entry opens a fresh scan dialog, copies and clears',
       expect(await page.evaluate(() => (window as any).copiedToken)).toBe(
         TEST_DEVICE_TOKEN,
       );
+      if (openings === 1) {
+        const status = dialog.locator('[data-token-copy-status]');
+        await expect(status).toContainText('令牌已复制');
+        await expect(status).toBeEmpty();
+      }
       await page.keyboard.press('Escape');
       await expect(dialog).not.toBeVisible();
       await expect(dialog.locator('[data-token-value]')).toBeEmpty();
@@ -72,6 +81,13 @@ test('QR renders, close cancels polling and late credentials cannot reappear', a
   const dialog = page.locator('.token-scan-dialog');
   await page.locator('[data-token-scan]:visible').click();
   await expect(dialog.locator('[data-token-qr]')).toBeVisible();
+  await expect(dialog.locator('[data-token-qr-frame]')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  );
+  await expect(dialog.locator('[data-token-auth-status]')).toHaveText(
+    '请用微信扫码确认账号；微信内可长按二维码识别。',
+  );
   await page.mouse.click(2, 2);
   await expect(dialog).not.toBeVisible();
   await expect(dialog.locator('[data-token-qr]')).not.toHaveAttribute('src');

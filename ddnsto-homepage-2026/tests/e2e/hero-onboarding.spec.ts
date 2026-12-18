@@ -29,7 +29,7 @@ test('首屏三步键盘与快速切换保持单一面板，模拟不发业务�
 test('首屏安装入口选择正确设备，脚本入口可达', async ({ page }) => {
   await page.goto('/');
   for (const id of ['windows', 'macos', 'asusgo', 'openwrt']) {
-    await page.locator(`.hero [data-install-platform="${id}"]`).click();
+    await page.locator(`.hero-copy [data-install-platform="${id}"]`).click();
     await expect(page).toHaveURL(new RegExp(`platform=${id}#devices$`));
     await expect(page.locator(`[data-platform="${id}"]`)).toHaveAttribute(
       'aria-pressed',
@@ -47,7 +47,7 @@ test('首屏安装入口选择正确设备，脚本入口可达', async ({ page 
     'true',
   );
   await expect(
-    page.locator('.hero [data-install-platform="windows"]'),
+    page.locator('.hero-copy [data-install-platform="windows"]'),
   ).toContainText('Windows 安装');
   await page.locator('.hero-install-links a[href="#install-options"]').click();
   await expect(page).toHaveURL(/#install-options$/);
@@ -116,46 +116,80 @@ test('macOS 优先安装，iPad 不误判为 Mac', async ({ browser, baseURL }) 
   }
 });
 
-test('第三步电脑和手机加载圆环在选中后旋转，显式暂停与后台仍停止', async ({
+test('鼠标在首屏选择步骤后暂停，移出立即从当前步骤继续轮播', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  await page.locator('[data-hero-step="2"]').click();
   const hero = page.locator('hero-onboarding');
-  const spinners = page.locator('.access-loading .animate-spin');
-  await expect(spinners).toHaveCount(2);
-  // Keep focus on the step: autoplay pauses, but the selected illustration must play.
-  await page.locator('[data-hero-step="2"]').focus();
-  await expect(hero).toHaveAttribute('data-running', 'false');
-  for (const spinner of await spinners.all()) {
-    await expect
-      .poll(() => spinner.evaluate((e) => getComputedStyle(e).animationName))
-      .toBe('hero-access-spin');
-    const before = await spinner.evaluate((e) => getComputedStyle(e).transform);
-    await expect
-      .poll(() => spinner.evaluate((e) => getComputedStyle(e).transform))
-      .not.toBe(before);
-  }
-  await page.locator('.hero-motion-toggle').click();
-  for (const spinner of await spinners.all()) {
-    await expect
-      .poll(() =>
-        spinner.evaluate((e) => getComputedStyle(e).animationPlayState),
-      )
-      .toBe('paused');
-  }
-  await page.locator('.hero-motion-toggle').click();
-  await expect(hero).toHaveAttribute('data-animating', 'true');
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', {
-      configurable: true,
-      value: true,
-    });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  await expect(hero).toHaveAttribute('data-animating', 'false');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('[data-hero-step="2"]').click();
-  await expect(page.locator('.access-loading').first()).toBeHidden();
+  const panel = hero.locator('[data-hero-panel="2"]');
+  await panel.evaluate((element) => {
+    for (const animation of element.getAnimations({ subtree: true })) {
+      animation.currentTime = 2250;
+    }
+  });
+  await panel.click({ position: { x: 5, y: 5 } });
+  await expect(hero.locator('.access-loading').first()).toBeVisible();
+  await expect(hero.locator('.access-page').first()).toHaveCSS('opacity', '0');
+  await expect(hero).toHaveAttribute('data-running', 'false');
+  await expect(hero).toHaveAttribute('data-hero-active', '2');
+  await page.mouse.move(0, 0);
+  await expect(hero).toHaveAttribute('data-running', 'true');
+  await expect(hero).toHaveAttribute('data-hero-active', '2');
+  await expect(hero.locator('.access-loading').first()).toBeVisible();
+  await expect(hero).toHaveAttribute('data-hero-active', '0', {
+    timeout: 7000,
+  });
+});
+
+test('反复悬停保留首屏画面进度和当前步骤剩余时间', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('hero-onboarding');
+  const story = hero.locator('.story-asus');
+  await story.scrollIntoViewIfNeeded();
+  const animation = await story.evaluateHandle((el) => el.getAnimations()[0]);
+  const elapsed = () => animation.evaluate((a) => Number(a.currentTime));
+  await expect.poll(elapsed).toBeGreaterThan(2000);
+  for (let i = 0; i < 2; i++) {
+    await hero.hover();
+    if (i === 1) await hero.getByRole('tab').first().click();
+    await expect(hero.getByRole('link', { name: 'ASUS 华硕' })).toBeVisible();
+    await expect
+      .poll(() => animation.evaluate((a) => a.playState))
+      .toBe('paused');
+    const held = await elapsed();
+    await page.waitForTimeout(300);
+    expect(await elapsed()).toBeCloseTo(held, 0);
+    await page.mouse.move(0, 0);
+    await expect.poll(elapsed).toBeGreaterThan(held + 100);
+    await expect(hero).toHaveAttribute('data-hero-active', '0');
+  }
+  const remaining = 5000 - (await elapsed());
+  await expect(hero).toHaveAttribute('data-hero-active', '1', {
+    timeout: remaining + 1000,
+  });
+});
+
+test('首屏平台选择打开对应安装指南', async ({ page, isMobile }) => {
+  test.slow(); // Each platform selection scrolls between the hero and its guide.
+  await page.goto('/');
+  const hero = page.locator('hero-onboarding');
+  const picker = hero.getByRole('navigation', { name: '选择平台查看安装方法' });
+  await hero.getByRole('tab').first().click();
+  const links = picker.getByRole('link');
+  await expect(links).toHaveCount(17);
+  await expect(picker.getByText(/Koolcenter Lede|ReadyNAS/i)).toHaveCount(0);
+  for (const link of await links.all()) {
+    const id = await link.getAttribute('data-install-platform');
+    const name = await link.innerText();
+    if (isMobile) await link.tap();
+    else await link.click();
+    await expect(page).toHaveURL(new RegExp(`platform=${id}#platform-guide$`));
+    const title = page.locator('[data-platform-title]');
+    await expect(title).toHaveText(
+      id === 'asusgo' ? 'ASUSGO/KoolCenter 官改/梅林' : name,
+    );
+    await expect(title).toBeFocused();
+    if (isMobile) await expect(hero).toHaveAttribute('data-paused', 'true');
+  }
 });

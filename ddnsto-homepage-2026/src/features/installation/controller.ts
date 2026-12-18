@@ -1,3 +1,4 @@
+import { setCopyFeedback } from './copy-feedback';
 import { docsHref } from '@/features/docs/urls.mjs';
 import {
   installCommand,
@@ -6,6 +7,7 @@ import {
   windowsCommand,
   aiPrompt,
   terminalPlatforms,
+  deviceScriptLabels,
   scriptSupport,
   preparation,
 } from '@/content/installMethods';
@@ -37,7 +39,15 @@ export class InstallationGuide extends HTMLElement {
       createInstallAuthApi(),
       this.onAuthState,
     );
-    window.addEventListener('pagehide', () => this.auth?.cancel(), { signal });
+    this.scanDialog.addEventListener(
+      'cancel',
+      (event) => {
+        event.preventDefault();
+        if (!this.scanDialog.hasAttribute('data-closing')) this.auth?.cancel();
+      },
+      { signal },
+    );
+    window.addEventListener('pagehide', this.resetAuth, { signal });
     this.addEventListener('click', this.onClick, { signal });
     this.addEventListener('change', this.onChange, { signal });
     this.addEventListener('keydown', this.onKeydown, { signal });
@@ -46,10 +56,18 @@ export class InstallationGuide extends HTMLElement {
     this.readLocation();
   }
   disconnectedCallback() {
-    this.auth?.cancel();
+    this.resetAuth();
     this.listeners?.abort();
     this.copyVersion++;
   }
+  private get scanDialog() {
+    return this.querySelector<HTMLDialogElement>('.terminal-scan-dialog')!;
+  }
+  private resetAuth = () => {
+    this.scanDialog.close();
+    this.scanDialog.removeAttribute('data-closing');
+    this.auth?.cancel();
+  };
   private get panel() {
     return this.querySelector<HTMLElement>(`[data-guide="${this.active}"]`)!;
   }
@@ -207,6 +225,13 @@ export class InstallationGuide extends HTMLElement {
       'button',
     );
     if (!button) return;
+    if (this.scanDialog.contains(button)) {
+      if (this.scanDialog.hasAttribute('data-closing')) return;
+      if (button.hasAttribute('data-scan-close')) {
+        this.auth?.cancel();
+        return;
+      }
+    }
     if (button.hasAttribute('data-copy-template')) {
       void this.copyTemplate(button);
       return;
@@ -221,6 +246,7 @@ export class InstallationGuide extends HTMLElement {
     ) {
       if (scriptSupport(this.active)) {
         if (!button.hasAttribute('data-auth-retry')) this.resetScanTracking();
+        if (!this.scanDialog.open) this.scanDialog.showModal();
         void this.auth?.start();
       }
       return;
@@ -253,6 +279,7 @@ export class InstallationGuide extends HTMLElement {
     const fallback = block.querySelector<HTMLTextAreaElement>(
       '[data-template-fallback]',
     )!;
+    setCopyFeedback(status, '');
     button.disabled = true;
     fallback.hidden = true;
     let copied = false;
@@ -265,10 +292,14 @@ export class InstallationGuide extends HTMLElement {
       } catch {}
       if (!copied) copied = this.copyWithSelection(text);
       if (!this.isConnected) return;
-      status.textContent = copied
-        ? block.dataset.copySuccess ||
-          '已复制模板，请替换用户令牌，并为设备设置唯一名称。复制不会执行安装。'
-        : '复制失败，请手动选择并复制。';
+      setCopyFeedback(
+        status,
+        copied
+          ? block.dataset.copySuccess ||
+              '已复制模板，请替换用户令牌，并为设备设置唯一名称。复制不会执行安装。'
+          : '复制失败，请手动选择并复制。',
+        copied ? '' : undefined,
+      );
       if (!copied) {
         fallback.value = text;
         fallback.hidden = false;
@@ -301,14 +332,14 @@ export class InstallationGuide extends HTMLElement {
       }
       if (version !== this.copyVersion || !this.isConnected) return;
       if (!copied) copied = this.copyWithSelection(text);
-      status.textContent = copied
-        ? button.dataset.copyId === 'ai'
-          ? 'AI 安装提示词已复制，请替换 token 后交给 Agent。'
-          : '安装命令已复制，请到目标设备终端运行。'
-        : '未能自动复制，请选中下方内容手动复制。';
-      status.classList.toggle(
-        'command-copy-success',
-        copied && button.dataset.copyId !== 'ai',
+      setCopyFeedback(
+        status,
+        copied
+          ? button.dataset.copyId === 'ai'
+            ? 'AI 安装提示词已复制，请替换 token 后交给 Agent。'
+            : '安装命令已复制，请到目标设备终端运行。'
+          : '未能自动复制，请选中下方内容手动复制。',
+        copied ? '' : undefined,
       );
       const help = block.querySelector<HTMLElement>('[data-copy-help]');
       if (help) help.hidden = !copied;
@@ -344,8 +375,7 @@ export class InstallationGuide extends HTMLElement {
   private resetCopy() {
     this.copyVersion++;
     this.querySelectorAll<HTMLElement>('[data-copy-status]').forEach((n) => {
-      n.textContent = '';
-      n.classList.remove('command-copy-success');
+      setCopyFeedback(n, '');
     });
     this.querySelectorAll<HTMLElement>(
       '[data-manual-copy],[data-copy-help]',
@@ -367,7 +397,9 @@ export class InstallationGuide extends HTMLElement {
       block.querySelector('textarea')!.value = command;
     });
     this.querySelectorAll<HTMLElement>('[data-scan-state]').forEach(
-      (n) => (n.hidden = n.dataset.scanState !== state),
+      (n) =>
+        (n.hidden =
+          n.dataset.scanState !== (state === 'scanning' ? 'idle' : state)),
     );
     this.querySelectorAll<HTMLElement>('[data-ready-only]').forEach(
       (n) =>
@@ -379,20 +411,38 @@ export class InstallationGuide extends HTMLElement {
       (n) => (n.open = false),
     );
   }
-  private onAuthState = (state: AuthState) => {
-    const version = ++this.qrVersion;
+  private async finishScanDialog(version: number, ready: boolean) {
+    const dialog = this.scanDialog;
+    if (dialog.open) {
+      dialog.setAttribute('data-closing', '');
+      await Promise.allSettled(dialog.getAnimations().map((a) => a.finished));
+      if (version !== this.qrVersion) return;
+      dialog.close();
+      dialog.removeAttribute('data-closing');
+    }
     const qr = this.querySelector<HTMLImageElement>('[data-login-qr]')!;
     qr.hidden = true;
     qr.removeAttribute('src');
-    if (state.phase === 'cancelled') {
-      this.resetScanTracking();
-      this.setScan('idle');
+    if (ready)
+      this.querySelector<HTMLButtonElement>('[data-copy-id="primary"]')?.focus({
+        preventScroll: true,
+      });
+  }
+  private onAuthState = (state: AuthState) => {
+    const version = ++this.qrVersion;
+    const qr = this.querySelector<HTMLImageElement>('[data-login-qr]')!;
+    const dialog = this.scanDialog;
+    if (state.phase === 'cancelled' || state.phase === 'authenticated') {
+      const ready = state.phase === 'authenticated';
+      if (!ready) this.resetScanTracking();
+      this.setScan(ready ? 'ready' : 'idle');
+      void this.finishScanDialog(version, ready);
       return;
     }
-    if (state.phase === 'authenticated') {
-      this.setScan('ready');
-      return;
-    }
+    qr.hidden = true;
+    qr.removeAttribute('src');
+    this.querySelector<HTMLElement>('[data-terminal-qr-frame]')!.hidden =
+      state.phase === 'error' || state.phase === 'expired';
     this.setScan('scanning');
     const messages = {
       loading: '正在检查登录状态并获取二维码…',
@@ -412,7 +462,7 @@ export class InstallationGuide extends HTMLElement {
         .then((module) =>
           module.default.toDataURL(state.qrValue, {
             margin: 2,
-            width: 224,
+            width: 256,
             errorCorrectionLevel: 'M',
           }),
         )
@@ -426,8 +476,9 @@ export class InstallationGuide extends HTMLElement {
         })
         .catch(() => {
           if (version !== this.qrVersion) return;
-          this.auth?.cancel();
-          this.onAuthState({
+          this.resetAuth();
+          dialog.showModal();
+          void this.onAuthState({
             phase: 'error',
             message: '二维码绘制失败，请重试',
           });
@@ -474,14 +525,16 @@ export class InstallationGuide extends HTMLElement {
     }
   }
   private setMethod(method: string) {
+    const guidedScript =
+      Object.hasOwn(deviceScriptLabels, this.active) ||
+      ['macos', 'linux'].includes(this.active);
     this.querySelectorAll('desktop-install-flow').forEach((flow) => {
       flow.setAttribute('platform', this.active);
       flow.dispatchEvent(new Event('flow-reset'));
       (flow as HTMLElement).hidden =
-        flow.getAttribute('method') === 'script' &&
-        !['macos', 'linux'].includes(this.active);
+        flow.getAttribute('method') === 'script' && !guidedScript;
     });
-    this.auth?.cancel();
+    this.resetAuth();
     this.querySelectorAll<HTMLElement>('[data-method]').forEach((n) => {
       const selected = n.dataset.method === method;
       n.setAttribute('aria-selected', String(selected));
@@ -493,7 +546,7 @@ export class InstallationGuide extends HTMLElement {
     this.querySelector<HTMLElement>('[data-unsupported]')!.hidden =
       scriptSupport(this.active);
     this.querySelector<HTMLElement>('[data-script-guide]')!.hidden =
-      !scriptSupport(this.active) || ['macos', 'linux'].includes(this.active);
+      !scriptSupport(this.active) || guidedScript;
     this.querySelector<HTMLElement>('[data-preparation]')!.textContent =
       preparation(this.active);
     this.querySelector<HTMLElement>('[data-preparation-title]')!.textContent =
@@ -514,17 +567,6 @@ export class InstallationGuide extends HTMLElement {
       : '复制安装命令';
     this.querySelector<HTMLElement>('.si-command code')!.textContent =
       this.command('primary');
-    const requirements = this.querySelector<HTMLElement>(
-      '[data-platform-requirements]',
-    )!;
-    const notes: Record<string, string> = {
-      asusgo:
-        '必须有兼容的软件中心并开启 SSH；原厂固件不代表支持，脚本不会刷机或安装软件中心。rogsoft RT-AX86U 已完成实机验证，其他渠道和机型尚未全部验收。需要受支持的 JFFS 挂载、至少 96 MiB 可用空间及 HTTPS / SHA256 校验工具。安装时不要同时在软件中心修改 Token。不满足条件请用手动安装，不要强制重装。',
-      synology:
-        '群晖已验证 DS220j / DSM 7.1。ARM64 仅支持已验证的 DS220j 兼容路径，其他机型尚未完成实机验收。脚本使用默认安装卷；旧配置残留或账号不匹配时停止，不自动删除配置。',
-    };
-    requirements.textContent = notes[this.active] || '';
-    requirements.hidden = !requirements.textContent;
   }
   private onKeydown = (event: KeyboardEvent) => {
     const tabs = [
@@ -583,12 +625,21 @@ export class InstallationGuide extends HTMLElement {
       return;
     }
     if (link.dataset.installPlatform) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return;
       const id = link.dataset.installPlatform;
       if (platforms.some((platform) => platform.id === id)) {
         event.preventDefault();
         history.pushState(null, '', link.href);
         this.readLocation();
-        document.getElementById('install-title')?.scrollIntoView();
+        if (link.hash === '#platform-guide') {
+          this.querySelector<HTMLElement>('[data-platform-title]')?.focus({
+            preventScroll: true,
+          });
+          this.querySelector('#platform-guide')?.scrollIntoView();
+        } else {
+          document.getElementById('install-title')?.scrollIntoView();
+        }
       }
     }
   };

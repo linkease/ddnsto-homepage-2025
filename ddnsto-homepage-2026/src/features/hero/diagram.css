@@ -35,14 +35,21 @@
   padding: 3px;
   border-radius: 8px;
 }
-.hero-workflow .story-card-placeholder {
-  visibility: hidden;
+.hero-workflow .story-card:is(:hover, :focus-visible) {
+  border-color: #00f0ff;
+  color: #00f0ff;
+  outline-offset: -3px;
+}
+.hero-workflow[data-running='true']
+  .story-card[data-install-platform='asusgo'] {
+  opacity: 0;
 }
 .hero-workflow .story-asus {
   background: rgb(26, 26, 36);
   border: 1px solid rgba(255, 255, 255, 0.11);
   width: calc(20% - 6.4px);
   height: 52px;
+  pointer-events: none;
   animation: 5s ease-in-out 0s infinite normal none running story-asus;
   position: absolute;
   top: 12px;
@@ -684,6 +691,7 @@
   23%,
   100% {
     opacity: 0;
+    visibility: hidden;
   }
 }
 @keyframes story-asus {
@@ -907,30 +915,18 @@
   .hero-workflow .hero-workflow-diagram * {
     animation: auto ease 0s 1 normal none running none !important;
   }
-  .hero-workflow .install-story-grid {
-    opacity: 0;
-  }
-  .hero-workflow .story-asus {
-    top: 8px;
-    left: 0px;
-    width: 100%;
-    height: 252px;
-  }
-  .hero-workflow .story-asus-label,
-  .hero-workflow .story-install-idle,
-  .hero-workflow .story-install-progress {
-    opacity: 0;
-  }
-  .hero-workflow .story-store,
-  .hero-workflow .story-install-done {
-    opacity: 1;
-  }
-  .hero-workflow .story-scan,
   .hero-workflow .access-loading {
     display: none;
   }
-  .hero-workflow .story-generated {
-    opacity: 1;
-    transform: none;
-  }
+}
+
+/* Keep the animated elements mounted while the platform picker is visible. */
+.hero-workflow[data-running='false'] .hero-workflow-diagram,
+.hero-workflow[data-running='false'] .install-story-grid {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+.hero-workflow[data-running='false'] .story-asus {
+  visibility: hidden;
 }

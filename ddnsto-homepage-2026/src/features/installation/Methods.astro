@@ -1,5 +1,8 @@
 ---
 import TerminalScreenshot from './TerminalScreenshot.astro';
+import ScriptRequirements from './ScriptRequirements.astro';
+import ScriptCommandPreview from './ScriptCommandPreview.astro';
+import ScanDialog from './ScanDialog.astro';
 import DesktopFlow from './DesktopFlow.astro';
 import CommandBlock from './CommandBlock.astro';
 const commands = [
@@ -56,32 +59,52 @@ const commands = [
       请勿同时运行图形客户端与
       CLI。已有安装无法接管时，请按终端提示处理，不要删除配置。
     </p>
-    <div class="script-scan-card">
-      <div data-scan-state="idle">
+    <div data-scan-state="idle" class="script-acquire">
+      <div data-unix-only>
+        <ScriptCommandPreview
+          title="获取专属安装命令"
+          description="请先打开被访问设备的终端，再获取安装命令。"
+        >
+          <button class="si-action" type="button" data-scan="scanning"
+            >扫码获取安装命令</button
+          >
+        </ScriptCommandPreview>
+      </div>
+      <div class="script-scan-card" data-windows-only hidden>
         <strong>扫码后，获取带令牌的一键脚本</strong><p>
           请先打开被访问设备的终端，再获取安装命令。
-        </p><button type="button" data-scan="scanning">扫码获取安装命令</button>
+        </p>
+        <button type="button" data-scan="scanning">扫码获取安装命令</button>
       </div>
-      <div data-scan-state="scanning" hidden>
-        <strong data-scan-title>扫码确认账号</strong>
+    </div>
+    <ScanDialog
+      class="terminal-scan-dialog"
+      titleId="terminal-scan-title"
+      closeLabel="关闭扫码弹窗"
+    >
+      <span slot="title">微信扫码确认账号</span>
+      <div class="flow-qr-frame" data-terminal-qr-frame hidden>
         <img
           data-login-qr
-          width="224"
-          height="224"
+          width="256"
+          height="256"
           hidden
           alt="微信登录二维码，可在微信内长按识别"
         />
-        <p data-auth-status role="status">正在获取二维码…</p>
-        <button type="button" data-auth-retry hidden>刷新二维码</button>
-        <button type="button" class="scan-cancel" data-scan="idle">取消</button>
       </div>
-      <div data-scan-state="ready" hidden>
-        <strong>专属安装命令已生成</strong><p>
-          命令已带上当前账号的设备令牌。
-        </p><button type="button" class="scan-cancel" data-scan="idle"
-          >清除本页令牌</button
-        >
-      </div>
+      <p class="scan-auth-status" data-auth-status role="status">
+        正在获取二维码…
+      </p>
+      <button type="button" class="scan-retry" data-auth-retry hidden
+        >刷新二维码</button
+      >
+    </ScanDialog>
+    <div class="script-scan-card" data-scan-state="ready" hidden>
+      <strong>专属安装命令已生成</strong><p>
+        命令已带上当前账号的设备令牌。
+      </p><button type="button" class="scan-cancel" data-scan="idle"
+        >清除本页令牌</button
+      >
     </div>
     <noscript
       ><p>
@@ -91,15 +114,7 @@ const commands = [
     <div data-ready-only="primary" hidden>
       <CommandBlock entry={commands[0]} />
     </div>
-    <details class="method-details" data-unix-only>
-      <summary>适配范围与安装前提</summary><p>
-        支持 Linux、macOS、OpenWrt / iStoreOS、受支持的群晖 DSM 和华硕 /
-        梅林软件中心固件。其他未适配平台、DSM 6、威联通、Unraid、Docker
-        暂不支持默认自动安装。
-      </p><p data-platform-requirements hidden></p><p>
-        同版本直接启动，较新版本不会降级；账号不匹配时停止且不覆盖配置。失败时保留脱敏日志，按终端提示处理，不要反复复制或删除配置。
-      </p>
-    </details>
+    <div data-unix-only><ScriptRequirements /></div>
     <details class="method-details" data-ready-only hidden>
       <summary>其他下载方式（wget / 下载后执行）</summary>
       <p>

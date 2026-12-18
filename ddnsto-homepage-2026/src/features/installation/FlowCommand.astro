@@ -2,10 +2,12 @@
   <div class="flow-command-heading">
     <strong>专属命令已生成</strong><span>复制后到目标设备运行</span>
   </div>
+  <slot />
   <textarea data-flow-output readonly rows="4" aria-label="当前安装命令"
   ></textarea>
   <div class="method-actions">
-    <button type="button" data-flow-copy>再次复制安装命令</button>
+    <button type="button" data-flow-copy>复制安装命令</button>
+    <span class="copy-feedback" data-flow-status role="status"></span>
   </div>
 </div>
 <style>
@@ -52,5 +54,20 @@
   }
   .method-actions {
     margin: 0;
+    flex-wrap: wrap;
+  }
+  .method-actions button:active {
+    filter: brightness(1.4);
+  }
+  .copy-feedback {
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+  .copy-feedback[data-copied] {
+    color: #92e5b4;
+    font-weight: 600;
+  }
+  .copy-feedback[data-copied]:not(:empty)::before {
+    content: '✓ ';
   }
 </style>

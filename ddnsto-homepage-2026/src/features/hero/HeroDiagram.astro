@@ -1,36 +1,25 @@
 ---
+import { selectablePlatforms } from '@/content/homeInstallation';
 import { site } from '@/config/site';
 import './diagram.css';
 ---
 
 <div class="hero-workflow-diagram" data-hero-panel="0">
-  <div
-    class="install-story"
-    aria-label="选择华硕，在软件中心安装 DDNSTO，扫码生成设备的外网访问链接"
-  >
-    <div class="install-story-grid" aria-hidden="true">
-      <div class="story-card">EasePi</div><div class="story-card">
-        iStoreOS
-      </div><div class="story-card story-card-placeholder">华硕</div><div
-        class="story-card"
-      >
-        Koolcenter Lede
-      </div><div class="story-card">OpenWrt</div><div class="story-card">
-        群晖
-      </div><div class="story-card">威联通</div><div class="story-card">
-        Docker
-      </div><div class="story-card">飞牛</div><div class="story-card">
-        Padavan
-      </div><div class="story-card">ReadyNAS</div><div class="story-card">
-        爱快
-      </div><div class="story-card">Unraid</div><div class="story-card">
-        铁威马
-      </div><div class="story-card">Windows</div><div class="story-card">
-        Linux
-      </div><div class="story-card">极空间</div><div class="story-card">
-        绿联NAS
-      </div><div class="story-card">macOS</div>
-    </div><div class="story-asus">
+  <div class="install-story">
+    <nav class="install-story-grid" aria-label="选择平台查看安装方法">
+      {
+        selectablePlatforms.map(({ id, label }) => (
+          <a
+            class="story-card"
+            data-install-platform={id}
+            href={`?platform=${id}#install-${id}`}
+          >
+            {id === 'asusgo' ? 'ASUS 华硕' : label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="story-asus" aria-hidden="true">
       <div class="story-asus-label">ASUS <span>华硕</span></div><div
         class="story-store"
       >
@@ -112,7 +101,7 @@ import './diagram.css';
         src="/images/brand/ddnsto-mark.svg"
         width="30"
         height="30"
-      /><strong>DDNSTO</strong><a
+      /><strong>DDNSTO</strong><small>模拟演示</small><a
         href={site.consoleUrl}
         data-console-section="hero"
         target="_blank"
