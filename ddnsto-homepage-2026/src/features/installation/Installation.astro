@@ -1,7 +1,11 @@
 ---
 import { docsHref } from '@/features/docs/urls.mjs';
 import { supportSource } from '@/content/installation';
-import { platforms, ikuaiVideoUrl } from '@/content/homeInstallation';
+import {
+  platforms,
+  selectablePlatforms,
+  ikuaiVideoUrl,
+} from '@/content/homeInstallation';
 import {
   offlineDirectories,
   terminalPlatforms,
@@ -12,18 +16,15 @@ import ContainerGuide from './ContainerGuide.astro';
 import TokenScanDialog from './TokenScanDialog.astro';
 import './platform-guides.css';
 import './installation.css';
-const mainPlatforms = platforms.filter(
-  (p) => !['lede', 'readynas'].includes(p.id),
-);
 const groups = [
   {
     label: '路由器与 NAS',
-    items: mainPlatforms.filter((p) => p.group === '路由器与 NAS'),
+    items: selectablePlatforms.filter((p) => p.group === '路由器与 NAS'),
   },
   {
     label: '电脑与通用环境',
     items: ['windows', 'macos', 'linux', 'docker'].map((id) =>
-      mainPlatforms.find((p) => p.id === id)!,
+      selectablePlatforms.find((p) => p.id === id)!,
     ),
   },
   {
@@ -109,7 +110,7 @@ const groups = [
         </div>
         <div class="install-guide" id="platform-guide">
           <div class="si-heading">
-            <h3 data-platform-title>EasePi</h3><a
+            <h3 tabindex="-1" data-platform-title>EasePi</h3><a
               data-platform-tutorial
               href={docsHref(platforms[0].url)}
               rel="noopener noreferrer">更多教程</a
@@ -359,6 +360,7 @@ const groups = [
       #devices .si-steps,
       #devices .install-method-tabs,
       #devices [data-copy-id],
+      #devices .script-acquire,
       #devices .script-scan-card,
       #devices select,
       #devices .install-branches > label,

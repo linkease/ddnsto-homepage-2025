@@ -157,12 +157,15 @@ test('command clipboard success and manual fallback preserve the exact command',
       },
     }),
   );
-  await page.goto('/#devices');
+  await page.goto('/?platform=terminal-unix#devices');
   await prepareAuthenticatedCommand(page);
   await page.locator('[data-copy-command]').click();
   await expect(
     page.locator('[data-command-block=primary] .si-copy-status'),
   ).toContainText('已复制');
+  await expect(
+    page.locator('[data-command-block=primary] .si-copy-status'),
+  ).toBeEmpty();
   expect(
     await page.evaluate(() => (window as unknown as { copied: string }).copied),
   ).toBe(installCommand);

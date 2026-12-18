@@ -57,25 +57,28 @@ export const terminalPlatforms = [
     url: '', // No dedicated tutorial for the combined macOS / Linux entry.
   },
 ];
+export const deviceScriptLabels: Record<string, string> = {
+  easepi: 'EasePi',
+  istoreos: 'iStoreOS',
+  openwrt: 'OpenWrt',
+  asusgo: '华硕',
+  synology: '群晖',
+};
 export function scriptSupport(id: string) {
-  return [
-    'easepi',
-    'istoreos',
-    'openwrt',
-    'asusgo',
-    'synology',
-    'linux',
-    'macos',
-    'windows',
-    'terminal-windows',
-    'terminal-unix',
-  ].includes(id);
+  return (
+    Object.hasOwn(deviceScriptLabels, id) ||
+    ['linux', 'macos', 'windows', 'terminal-windows', 'terminal-unix'].includes(
+      id,
+    )
+  );
 }
 export function preparation(id: string) {
   if (['windows', 'terminal-windows'].includes(id))
     return '在要被访问的 Windows 电脑上，以管理员身份打开 PowerShell。';
-  if (['asusgo', 'synology'].includes(id))
-    return '在设备设置中开启 SSH，然后以管理员账号连接目标设备。群晖按提示输入 sudo 密码。';
+  if (id === 'asusgo')
+    return '在路由器设置中开启 SSH，然后以管理员账号连接华硕路由器。';
+  if (id === 'synology')
+    return '在群晖设置中开启 SSH，然后以管理员账号连接 NAS，按提示输入 sudo 密码。';
   if (id === 'macos')
     return '在要被访问的 Mac 上打开“终端”，使用当前登录用户执行，不要加 sudo。';
   if (id === 'terminal-unix')

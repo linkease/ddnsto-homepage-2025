@@ -19,7 +19,7 @@ test('HTTP preview copies the complete command without the secure clipboard API'
     });
     await route.fulfill({ response });
   });
-  await page.goto('http://preview.ddnsto.test/');
+  await page.goto('http://preview.ddnsto.test/?platform=terminal-unix#devices');
   expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
   expect(await page.evaluate(() => typeof navigator.clipboard)).toBe(
     'undefined',

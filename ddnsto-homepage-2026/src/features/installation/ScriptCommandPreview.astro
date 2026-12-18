@@ -1,0 +1,50 @@
+---
+import { installCommand } from '@/content/installMethods';
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<div class="si-window">
+  <div class="si-window-bar">
+    <span class="si-dots">● ● ●</span>
+    <span>DDNSTO · 一键脚本</span>
+    <small>获取命令</small>
+  </div>
+  <div class="si-window-content flow-script-preview">
+    <div class="si-scan-card">
+      <strong>{title}</strong>
+      <pre
+        class="flow-command-preview"
+        data-flow-command-preview
+        aria-label="安装命令预览"
+        set:text={installCommand.replace("'token'", "'扫码后自动填入'")}
+      />
+      <p>{description}</p>
+      <slot />
+    </div>
+  </div>
+</div>
+<style>
+  :global(#devices .install-guide .si-window .flow-script-preview) {
+    pointer-events: auto;
+    height: auto;
+    min-height: 224px;
+  }
+  .flow-command-preview {
+    margin: 4px 0;
+    padding: 12px;
+    border: 1px solid var(--le-border-control, #444);
+    border-radius: 8px;
+    background: var(--le-surface-page, #101018);
+    color: var(--le-text-primary, #eee);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: left;
+    font:
+      13px/1.7 ui-monospace,
+      monospace;
+  }
+</style>

@@ -26,13 +26,14 @@ test('homepage QR login renders the device token, clears on cancel and does not 
       json: { status: 'ready' },
     });
   });
-  await page.goto('/#devices');
+  await page.goto('/?platform=terminal-unix#devices');
   await expect(page.locator('[data-copy-id=primary]')).toBeDisabled();
-  await page.getByRole('tab', { name: /一键脚本/ }).click();
   await page
     .getByRole('button', { name: '扫码获取安装命令', exact: true })
     .click();
-  await expect(page.locator('[data-login-qr]')).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: '微信扫码确认账号' });
+  await expect(dialog.locator('[data-login-qr]')).toBeVisible();
+  expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
   await expect(page.locator('[data-login-qr]')).toHaveAttribute(
     'src',
     /^data:image\/png/,
@@ -70,22 +71,21 @@ test('homepage QR login renders the device token, clears on cancel and does not 
   await expect(page.locator('[data-login-qr]')).toBeVisible();
   expect(calls.filter((c) => c === 'start')).toHaveLength(2);
   await expect(page.locator('.si-command')).toBeEmpty();
-  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await page.getByRole('button', { name: '关闭扫码弹窗', exact: true }).click();
   await page.reload();
-  await page.getByRole('tab', { name: /一键脚本/ }).click();
   await page
     .getByRole('button', { name: '扫码获取安装命令', exact: true })
     .click();
   await expect(page.locator('[data-login-qr]')).toBeVisible();
   expect(calls.filter((c) => c === 'start')).toHaveLength(3);
   await expect(page.locator('.si-command')).toBeEmpty();
-  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await page.getByRole('button', { name: '关闭扫码弹窗', exact: true }).click();
 });
 
 test('invalid token cannot enable commands; retry and platform change clear credentials', async ({
   page,
 }) => {
-  await page.goto('/#devices');
+  await page.goto('/?platform=terminal-windows#devices');
   await prepareAuthenticatedCommand(page);
   await page.locator('[data-platform=terminal-unix]').click();
   await expect(page.locator('.si-command')).toBeEmpty();
@@ -131,6 +131,10 @@ test('leaving the platform during profile fetch discards late credentials', asyn
     .getByRole('button', { name: '扫码获取安装命令', exact: true })
     .click();
   await expect.poll(() => requested).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('dialog', { name: '微信扫码确认账号' }),
+  ).toBeHidden();
   await page.locator('[data-platform=linux]').click();
   await page.locator('[data-method=script]').click();
   release();

@@ -88,7 +88,34 @@
   stroke: #00f0ff;
 }
 #faq .faq-highlight-panel [open] .plus {
-  display: none;
+  transform: rotate(90deg);
+}
+#faq .faq-highlight-panel .plus {
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #faq .faq-highlight-panel details::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 260ms cubic-bezier(0.2, 0, 0.2, 1),
+      opacity 200ms ease,
+      content-visibility 260ms allow-discrete;
+  }
+  #faq .faq-highlight-panel details[open]::details-content {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  #faq .faq-answer {
+    overflow: hidden;
+  }
+  #faq .faq-highlight-panel svg {
+    transition: stroke 200ms ease;
+  }
+  #faq .faq-highlight-panel .plus {
+    transition: transform 260ms cubic-bezier(0.2, 0, 0.2, 1);
+  }
 }
 #faq .faq-highlight-panel p {
   margin: 0;

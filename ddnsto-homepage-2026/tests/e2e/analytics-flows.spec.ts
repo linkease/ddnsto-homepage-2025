@@ -166,7 +166,9 @@ for (const platform of ['windows', 'macos_linux'] as const)
       .click();
     await expect(page.locator('[data-login-qr]')).toBeVisible();
     await expect.poll(async () => (await events(page)).length).toBe(3);
-    await page.getByRole('button', { name: '取消', exact: true }).click();
+    await page
+      .getByRole('button', { name: '关闭扫码弹窗', exact: true })
+      .click();
     await complete();
   });
 
@@ -181,14 +183,16 @@ test('QR acquisition failure does not count, and other platform scripts do not e
     .click();
   await expect(page.locator('[data-auth-retry]')).toBeVisible();
   expect(await events(page)).toEqual([]);
+  await page.getByRole('button', { name: '关闭扫码弹窗' }).click();
   await mockInstallScan(page);
   await page.locator('[data-platform=easepi]').click();
   await page.getByRole('tab', { name: /一键脚本/ }).click();
-  await page
-    .getByRole('button', { name: '扫码获取安装命令', exact: true })
-    .click();
-  await expect(page.locator('[data-scan-state=ready]')).toBeVisible();
-  await page.locator('[data-copy-id=primary]').click();
+  const flow = page.locator('desktop-install-flow[method=script]');
+  await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
+  await expect(flow.locator('[data-flow-dialog-output]')).toHaveValue(
+    new RegExp(TEST_DEVICE_TOKEN),
+  );
+  await flow.locator('[data-flow-ready] button').click();
   await page.waitForTimeout(100);
   expect(await events(page)).toEqual([]);
 });
