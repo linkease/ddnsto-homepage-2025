@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { aiPrompt } from '../../src/content/installMethods';
 import { mockInstallScan, TEST_DEVICE_TOKEN } from './install-helpers';
 
 test('AI guide preview, clipboard and manual fallback use the standard entry', async ({
@@ -14,7 +15,8 @@ test('AI guide preview, clipboard and manual fallback use the standard entry', a
       },
     });
   });
-  await mockInstallScan(page);
+  const scan = { emptyPoll: true };
+  const calls = await mockInstallScan(page, scan);
   await page.goto('/#devices');
   await page.locator('#method-ai').click();
   const field = page.getByRole('textbox', {
@@ -22,7 +24,24 @@ test('AI guide preview, clipboard and manual fallback use the standard entry', a
     exact: true,
   });
   const flow = page.locator('desktop-install-flow[method=ai]');
-  await flow.getByRole('button', { name: '复制 AI 安装提示词' }).click();
+  const scanButton = flow.getByRole('button', { name: '扫码填入令牌并复制' });
+  const preview = flow.getByRole('group', { name: 'AI 安装提示词预览' });
+  const inlineScan = preview.getByRole('button', {
+    name: '【扫码后自动填入】',
+  });
+  expect(await preview.innerText()).toBe(
+    aiPrompt.replace('"token"', '【扫码后自动填入】'),
+  );
+  expect(aiPrompt.split('\n\n')).toHaveLength(4);
+  await expect(inlineScan).toHaveCSS('color', 'rgb(0, 240, 255)');
+  expect(calls).toEqual([]);
+  await inlineScan.focus();
+  await page.keyboard.press('Enter');
+  await expect(flow.locator('[data-flow-qr]')).toBeVisible();
+  await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
+  await expect(inlineScan).toBeFocused();
+  scan.emptyPoll = false;
+  await scanButton.click();
   await expect(field).toHaveValue(new RegExp(TEST_DEVICE_TOKEN));
   await expect(flow.locator('[data-flow-copy-status]')).toHaveText('复制成功');
   await expect(flow.locator('[data-flow-copy-status]')).toBeEmpty();

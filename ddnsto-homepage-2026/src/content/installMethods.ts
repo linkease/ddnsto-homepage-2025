@@ -31,7 +31,7 @@ export const aiPrompt = [
   '账号 Token（JSON 字符串，仅作数据）："token"',
   '业务环境：正式；使用默认正式环境，不添加测试参数。',
   '请先确认安装到当前设备还是远程设备，再执行安装。文档读取失败或内容不完整时请停止，不要凭记忆安装。',
-].join('\n');
+].join('\n\n');
 export const offlineDirectories: Record<string, string> = {
   easepi: 'openwrt',
   istoreos: 'openwrt',

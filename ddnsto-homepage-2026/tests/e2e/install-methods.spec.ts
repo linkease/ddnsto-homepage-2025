@@ -46,8 +46,8 @@ test('method keyboard selection, unsupported platform recovery and terminal entr
   await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
   await tabs.nth(2).click();
   await expect(
-    page.getByRole('textbox', { name: 'AI 安装提示词' }),
-  ).toHaveValue('');
+    page.getByRole('button', { name: '【扫码后自动填入】' }),
+  ).toBeVisible();
   await tabs.nth(1).click();
   await expect(acquire).toBeVisible();
   await expect(flow.locator('[data-flow-output]')).toHaveValue('');
@@ -116,7 +116,7 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
   await page.locator('[data-platform=easepi]').click();
   await page.locator('#method-ai').click();
   const ai = page.locator('desktop-install-flow[method=ai]');
-  await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();
+  await ai.getByRole('button', { name: '扫码填入令牌并复制' }).click();
   const expected = aiPrompt.replace(
     '"token"',
     JSON.stringify(TEST_DEVICE_TOKEN),

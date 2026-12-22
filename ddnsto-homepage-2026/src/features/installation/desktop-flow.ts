@@ -87,10 +87,6 @@ export class DesktopInstallFlow extends HTMLElement {
     this.dialog.removeAttribute('data-closing');
     this.querySelectorAll('dialog').forEach((dialog) => dialog.close());
     this.session?.cancel();
-    this.value = '';
-    this.querySelectorAll<HTMLTextAreaElement>('textarea').forEach(
-      (n) => (n.value = ''),
-    );
     this.node('status').textContent = '';
     if (this.method === 'manual') {
       const pkg = manualPackages[this.platform === 'macos' ? 'macos' : 'linux'];
@@ -249,7 +245,7 @@ export class DesktopInstallFlow extends HTMLElement {
       this.value = '';
       this.renderManualCommand();
       this.querySelectorAll<HTMLTextAreaElement>('textarea').forEach(
-        (n) => (n.value = ''),
+        (field) => (field.value = field.defaultValue),
       );
       const inline = this.node('inline');
       if (inline) inline.hidden = true;
@@ -410,7 +406,7 @@ export class DesktopInstallFlow extends HTMLElement {
       copied ? '再次复制' : `复制${content}`,
       copied ? `复制${content}` : undefined,
     );
-    if (inlineCopy)
+    if (inlineCopy && this.method !== 'ai')
       setCopyFeedback(
         inlineCopy,
         copied ? '再次复制安装命令' : '复制安装命令',
