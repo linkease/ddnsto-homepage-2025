@@ -96,12 +96,22 @@ test('all design platforms have matching illustrations, steps, links and reset s
   }
   await page.locator('[data-platform="openwrt"]').click();
   await expect(page.locator('[data-guide="openwrt"] .si-steps')).toContainText(
-    '扫码配置',
+    '开始配置',
   );
   await page.locator('[data-guide="openwrt"] [data-install-step="1"]').click();
-  await expect(
-    page.locator('[data-guide="openwrt"] [data-step-panel]:visible .si-window'),
-  ).toContainText('微信扫码');
+  const photo = page.locator('[data-guide="openwrt"] [data-software-photo]');
+  await photo.click();
+  const dialog = page.locator('.software-photo-dialog');
+  await expect(dialog).toBeVisible();
+  await expect
+    .poll(() =>
+      dialog
+        .locator('img')
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(photo).toBeFocused();
   await page.locator('[data-guide="openwrt"] [data-install-step="2"]').click();
   await expect(
     page.locator('[data-guide="openwrt"] [data-step-panel]:visible .si-window'),

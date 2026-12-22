@@ -1,0 +1,68 @@
+---
+import photos from '@/content/softwarePhotos.json';
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+const photo = photos[name as keyof typeof photos];
+if (!photo) throw new Error(`Unknown tutorial photo: ${name}`);
+const src = `/docs/content/images/${photo.original}`;
+---
+
+<a
+  class="software-photo"
+  data-software-photo
+  href={src}
+  target="_blank"
+  rel="noopener"
+  aria-label={`查看原图：${photo.alt}`}
+>
+  <img
+    src={src}
+    width={photo.width}
+    height={photo.height}
+    loading="lazy"
+    decoding="async"
+    alt={photo.alt}
+  />
+  <span><span>文档截图 · {photo.alt}</span><b>查看原图 ↗</b></span>
+</a>
+
+<style>
+  :global(#devices) .software-photo {
+    display: block;
+    overflow: hidden;
+    margin: 0 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--le-border-control);
+    background: var(--le-surface-page);
+    cursor: zoom-in;
+  }
+  :global(#devices) .software-photo:hover {
+    opacity: 1;
+    border-color: var(--le-link);
+  }
+  .software-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 360px;
+    object-fit: contain;
+    background: #eef0f4;
+  }
+  .software-photo > span {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--le-text-secondary);
+  }
+  .software-photo b {
+    white-space: nowrap;
+    color: var(--le-link);
+    font-weight: 500;
+  }
+</style>

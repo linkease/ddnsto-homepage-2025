@@ -1,0 +1,97 @@
+<dialog class="software-photo-dialog" aria-labelledby="software-photo-title">
+  <header>
+    <h3 id="software-photo-title"></h3><form method="dialog">
+      <button aria-label="关闭原图">×</button>
+    </form>
+  </header>
+  <img alt="" />
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>(
+    '.software-photo-dialog',
+  )!;
+  const section = dialog.closest('section')!;
+  const picture = dialog.querySelector('img')!;
+  let opener: HTMLAnchorElement | undefined;
+  section.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>(
+      'a[data-software-photo]',
+    );
+    if (
+      !link ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey ||
+      typeof dialog.showModal !== 'function'
+    )
+      return;
+    event.preventDefault();
+    opener = link;
+    dialog.querySelector('h3')!.textContent = link.querySelector('img')!.alt;
+    picture.alt = link.querySelector('img')!.alt;
+    picture.src = link.href;
+    dialog.showModal();
+  });
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const { left, top, right, bottom } = dialog.getBoundingClientRect();
+    if (
+      event.clientX < left ||
+      event.clientX > right ||
+      event.clientY < top ||
+      event.clientY > bottom
+    )
+      dialog.close();
+  });
+  dialog.addEventListener('close', () =>
+    opener?.focus({ preventScroll: true }),
+  );
+</script>
+<style>
+  .software-photo-dialog {
+    width: fit-content;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid var(--le-border-control);
+    border-radius: 12px;
+    background: var(--le-surface-content);
+    color: var(--le-text-primary);
+  }
+  .software-photo-dialog::backdrop {
+    background: #080b12cc;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+  h3 {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+  }
+  button {
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    width: 36px;
+    height: 36px;
+    font-size: 24px;
+    cursor: pointer;
+  }
+  img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 116px);
+    margin: auto;
+    object-fit: contain;
+  }
+</style>

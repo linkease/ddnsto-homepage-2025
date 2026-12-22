@@ -69,6 +69,8 @@ export const support = {
   qr: '/images/support/wechat-qr.png',
   docs: '/docs/',
   ai: 'https://ai.koolcenter.com/kaiweave/',
+  ticket:
+    'https://www.koolcenter.com/login?redirect=%2Fnew-topic%3Fcategory_id%3D97',
   company: '深圳市易有云网络科技有限责任公司',
   address: '深圳市南山区高新南环路29号留学生创业大厦一期 2001',
   phone: '13316474667',

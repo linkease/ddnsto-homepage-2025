@@ -34,6 +34,10 @@ test('customer and TCP dialogs close and return focus', async ({ page }) => {
   await expect(customer).toBeVisible();
   await expect(customer.locator('img')).toHaveAttribute('src', support.qr);
   await expect(customer).toContainText(support.hours);
+  const aiLink = customer.getByRole('link', { name: /去问 AI 助手/ });
+  await expect(aiLink).toBeVisible();
+  await expect(aiLink).toHaveAttribute('href', support.ai);
+  await expect(aiLink).toHaveAttribute('target', '_blank');
   await expect(customer.locator('h2')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(customer).not.toBeVisible();
@@ -62,6 +66,11 @@ test('nonmodal customer dialog and mobile support stay reachable in a compact fi
   await expect(page.locator('#customer-panel')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#customer-panel')).not.toBeVisible();
+  const ticket = page.getByRole('link', { name: '工单', exact: true });
+  await expect(ticket).toBeInViewport();
+  const url = new URL((await ticket.getAttribute('href'))!);
+  expect(url.origin + url.pathname).toBe('https://www.koolcenter.com/login');
+  expect(url.searchParams.get('redirect')).toBe('/new-topic?category_id=97');
   if ((page.viewportSize()?.width ?? 1440) < 768) {
     const toolbar = page.locator('.support-launchers');
     expect(await toolbar.evaluate((n) => getComputedStyle(n).position)).toBe(
@@ -72,7 +81,11 @@ test('nonmodal customer dialog and mobile support stay reachable in a compact fi
     await expect(toolbar).toBeInViewport();
     await toolbar.scrollIntoViewIfNeeded();
     await expect(toolbar).toBeInViewport();
-    for (const selector of ['#customer-launcher', '#tcp-gift-toggle']) {
+    for (const selector of [
+      '#customer-launcher',
+      '.ticket-launcher',
+      '#tcp-gift-toggle',
+    ]) {
       const box = (await page.locator(selector).boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
@@ -89,7 +102,7 @@ test('nonmodal customer dialog and mobile support stay reachable in a compact fi
   }
 });
 
-test('local customer and QR images decode; runtime is healthy and no horizontal overflow', async ({
+test('local customer, ticket and QR images decode; runtime is healthy and no horizontal overflow', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -114,6 +127,7 @@ test('local customer and QR images decode; runtime is healthy and no horizontal 
       ),
     );
   expect(images).toHaveLength(3);
+  await expect(page.locator('.ticket-launcher svg.ticket-icon')).toBeVisible();
   expect(images.every((i) => i.local && i.width > 0)).toBe(true);
   expect(
     await page.evaluate(
