@@ -1,5 +1,6 @@
 ---
 import { site } from '@/config/site';
+import { aiPrompt } from '@/content/installMethods';
 import { manualPackages } from '@/content/manualInstall';
 import ScriptCommandPreview from './ScriptCommandPreview.astro';
 import TerminalScreenshot from './TerminalScreenshot.astro';
@@ -8,6 +9,7 @@ import ScriptRequirements from './ScriptRequirements.astro';
 import ScanDialog from './ScanDialog.astro';
 import FlowCommand from './FlowCommand.astro';
 const { method } = Astro.props as { method: 'script' | 'manual' | 'ai' };
+const [beforeToken, afterToken] = aiPrompt.split('"token"');
 const labels =
   method === 'manual'
     ? ['下载程序', '运行程序', '前往控制台']
@@ -32,17 +34,41 @@ const labels =
             安装说明
           </a>
         </p>
-        <textarea
-          class="ai-install-prompt"
-          data-flow-output
-          readonly
-          aria-label="AI 安装提示词"
-          placeholder="扫码后生成带有账号令牌的完整安装提示词"
-        />
-        <div class="method-actions">
-          <button type="button" data-flow-copy>
-            复制 AI 安装提示词
-          </button>
+        <div data-flow-acquire>
+          <div
+            class="ai-install-prompt"
+            role="group"
+            aria-label="AI 安装提示词预览"
+          >
+            {beforeToken}
+            <button
+              class="ai-token-scan"
+              type="button"
+              data-flow-copy
+              aria-haspopup="dialog"
+            >
+              【扫码后自动填入】
+            </button>
+            {afterToken}
+          </div>
+          <div class="method-actions">
+            <button type="button" data-flow-copy aria-haspopup="dialog">
+              扫码填入令牌并复制
+            </button>
+          </div>
+        </div>
+        <div data-flow-inline hidden>
+          <textarea
+            class="ai-install-prompt"
+            data-flow-output
+            readonly
+            aria-label="AI 安装提示词"
+          />
+          <div class="method-actions">
+            <button type="button" data-flow-copy>
+              复制 AI 安装提示词
+            </button>
+          </div>
         </div>
       </div>
     ) : (
@@ -416,6 +442,9 @@ const labels =
     line-height: 1.6;
   }
   .flow-dialog-command {
+    color-scheme: dark;
+    scrollbar-color: #586a78 #12121a;
+    scrollbar-width: thin;
     display: block;
     box-sizing: border-box;
     width: 100%;

@@ -124,7 +124,7 @@ test('desktop installation order, manual steps and authenticated AI copy', async
   await expect(manual.locator('[data-flow-status]')).toBeEmpty();
   await page.getByRole('tab', { name: 'AI 帮我装', exact: true }).click();
   const ai = page.locator('desktop-install-flow[method=ai]');
-  await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();
+  await ai.getByRole('button', { name: '扫码填入令牌并复制' }).click();
   await expect(ai.locator('[data-flow-output]')).toHaveValue(
     new RegExp(TEST_DEVICE_TOKEN),
   );

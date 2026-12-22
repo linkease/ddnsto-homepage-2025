@@ -856,10 +856,20 @@
   line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  overflow: auto;
 }
-#devices .ai-install-prompt::placeholder {
-  color: #96a2b4;
-  opacity: 1;
+#devices .ai-token-scan {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #00f0ff;
+  font: inherit;
+  cursor: pointer;
+}
+#devices .ai-token-scan:hover,
+#devices .ai-token-scan:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 #devices .ai-install-guide .method-actions button {
   background: rgb(0 240 255 / 10%);
