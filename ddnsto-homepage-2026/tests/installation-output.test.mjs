@@ -65,6 +65,8 @@ test('软件安装原图与各设备的站内教程共用同一文件', async ()
     ),
   );
   for (const platform of design) {
+    // Desktop GUI guides replace the legacy CLI/Windows screenshots.
+    if (['Windows', 'Linux'].includes(platform.label)) continue;
     const article = home
       .querySelectorAll('[data-guide]')
       .find((el) => el.querySelector('h3')?.text.trim() === platform.label);
@@ -95,4 +97,30 @@ test('软件安装原图与各设备的站内教程共用同一文件', async ()
       );
     }
   }
+});
+
+test('GUI installers remain available in static HTML without legacy package links', async () => {
+  const { parse } = await import('node-html-parser');
+  const home = parse(
+    await readFile(new URL('../dist/index.html', import.meta.url), 'utf8'),
+  );
+  let count = 0;
+  for (const platform of ['windows', 'macos', 'linux']) {
+    const panel = home.querySelector(`[data-guide="${platform}"]`);
+    assert.ok(panel);
+    assert.match(panel.text, /DDNSTO 图形客户端/);
+    assert.doesNotMatch(panel.text, /绿色程序|命令行程序|chmod/);
+    const links = panel.querySelectorAll('[data-gui-download]');
+    assert.equal(links.length, platform === 'linux' ? 4 : 2);
+    for (const link of links) {
+      assert.match(
+        link.getAttribute('href'),
+        new RegExp(
+          `^https://run\\.ddnsto\\.com/download/gui/${platform}/(amd64|arm64)/(exe|dmg|deb|rpm)$`,
+        ),
+      );
+      count++;
+    }
+  }
+  assert.equal(count, 8);
 });

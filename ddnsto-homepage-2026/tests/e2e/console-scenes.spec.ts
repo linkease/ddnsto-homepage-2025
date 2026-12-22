@@ -5,7 +5,7 @@ test('console step shows discovery and domain scenes without the removed copy', 
 }) => {
   await page.goto('/?platform=macos#devices');
   await page.locator('[data-method=script]').click();
-  for (const method of ['script', 'manual']) {
+  for (const method of ['script']) {
     await page.locator(`[data-method="${method}"]`).click();
     const flow = page.locator(`desktop-install-flow[method="${method}"]`);
     await flow.locator('[data-flow-step="2"]').click();
