@@ -11,6 +11,8 @@ import {
   terminalPlatforms,
 } from '@/content/installMethods';
 import { illustration } from './illustration';
+import SoftwareStep from './SoftwareStep.astro';
+import SoftwarePhotoDialog from './SoftwarePhotoDialog.astro';
 import Methods from './Methods.astro';
 import ContainerGuide from './ContainerGuide.astro';
 import TokenScanDialog from './TokenScanDialog.astro';
@@ -113,7 +115,7 @@ const groups = [
             <h3 tabindex="-1" data-platform-title>EasePi</h3><a
               data-platform-tutorial
               href={docsHref(platforms[0].url)}
-              rel="noopener noreferrer">更多教程</a
+              rel="noopener noreferrer">查看 EasePi 完整教程</a
             >
           </div>
           <div class="installation-methods" id="install-options">
@@ -275,9 +277,15 @@ const groups = [
                       <div>
                         {p.steps.map((step, i) => (
                           <div data-step-panel={i} hidden={i !== 0}>
-                            <div set:html={illustration(step, p, i)} />
+                            {step.photo ? (
+                              <SoftwareStep step={step} />
+                            ) : (
+                              <div set:html={illustration(step, p, i)} />
+                            )}
                             <div class="si-copy">
-                              <h4 class="sr-only">{step.title}</h4>
+                              {!step.photo && (
+                                <h4 class="sr-only">{step.title}</h4>
+                              )}
                               <p>
                                 {step.text}
                                 {p.id !== 'windows' && (
@@ -352,6 +360,7 @@ const groups = [
       </div>
       <p class="sr-only" role="status" data-step-status></p>
     </installation-guide>
+    <SoftwarePhotoDialog />
     <TokenScanDialog />
   </div>
   <noscript

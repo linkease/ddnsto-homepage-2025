@@ -1,5 +1,6 @@
 ---
 import { support, commerce } from '@/content/commerce';
+import TicketIcon from '@/assets/support/ticket.svg';
 import './support.css';
 ---
 
@@ -32,6 +33,19 @@ import './support.css';
           ></i><i class="puppy-smile"></i></span
         ></span
       ><span class="customer-label">联系客服</span></button
+    >
+    <a
+      class="ticket-launcher"
+      href={support.ticket}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="提交工单"
+      ><TicketIcon
+        class="ticket-icon"
+        aria-hidden="true"
+        width="68"
+        height="68"
+      /><span>工单</span></a
     >
     {
       commerce.tcpOffer.enabled && (
@@ -82,6 +96,14 @@ import './support.css';
       alt="DDNSTO 微信客服二维码"
       loading="lazy"
     /><p class="customer-hours">在线时间：{support.hours}</p>
+    <a
+      class="customer-ai-link"
+      href={support.ai}
+      target="_blank"
+      rel="noopener noreferrer"
+      ><span>客服不在线？</span> 去问 AI 助手 <span aria-hidden="true">↗</span
+      ></a
+    >
   </dialog>
   {
     commerce.tcpOffer.enabled && (

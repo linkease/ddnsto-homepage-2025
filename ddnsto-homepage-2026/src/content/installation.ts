@@ -5,6 +5,10 @@ export interface InstallLink {
 }
 export interface InstallStep {
   illustrationHtml?: string;
+  photo?: string;
+  instruction?: string;
+  instructionLinks?: InstallLink[];
+  help?: { photo?: string; label: string; text: string; links: InstallLink[] };
   title: string;
   text: string;
   kind: string;

@@ -113,6 +113,7 @@ export class InstallationGuide extends HTMLElement {
     const tutorial = this.querySelector<HTMLAnchorElement>(
       '[data-platform-tutorial]',
     )!;
+    tutorial.textContent = `查看 ${id === 'asusgo' ? '华硕' : item.label} 完整教程`;
     tutorial.hidden = !item.url;
     if (item.url) tutorial.href = docsHref(item.url);
     else tutorial.removeAttribute('href');

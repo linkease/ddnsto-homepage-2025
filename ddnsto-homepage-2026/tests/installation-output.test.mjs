@@ -29,12 +29,13 @@ test('all installation content is static HTML and has no production reference de
   ])
     assert.ok(html.includes(`data-guide="${platform}"`), platform);
   for (const text of [
-    '扫码配置',
+    'EasePi 的 iStoreOS 固件默认已安装 DDNSTO',
+    '在「全部软件」中搜索 DDNSTO 并安装',
     '生成域名',
-    '自动扫码配置',
+    '开始配置',
     '脚本自动识别受支持的平台',
     '安装启动完成后，进入控制台确认设备在线',
-    '更多教程',
+    '查看 EasePi 完整教程',
     '复制安装命令',
     '扫码确认账号',
     'AI 帮我装',
@@ -49,4 +50,49 @@ test('all installation content is static HTML and has no production reference de
   if (process.env.SITE_ENV !== 'test')
     assert.doesNotMatch(html, /entry-r6|--env test/);
   if (process.env.SITE_ENV !== 'production') assert.match(html, /noindex/);
+});
+
+test('软件安装原图与各设备的站内教程共用同一文件', async () => {
+  const { parse } = await import('node-html-parser');
+  const { articleFile, contentRoot } =
+    await import('../src/features/docs/urls.mjs');
+  const root = new URL('../dist/', import.meta.url);
+  const home = parse(await readFile(new URL('index.html', root), 'utf8'));
+  const design = JSON.parse(
+    await readFile(
+      new URL('../src/content/installationDesign.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  for (const platform of design) {
+    const article = home
+      .querySelectorAll('[data-guide]')
+      .find((el) => el.querySelector('h3')?.text.trim() === platform.label);
+    const photos = article?.querySelectorAll('[data-software-photo]') || [];
+    if (!platform.steps.some((step) => step.kind === 'walkthrough')) continue;
+    assert.ok(photos.length, platform.label);
+    const chapter =
+      'quickstart/install-guide/' +
+      new URL(platform.url).pathname.split('/').pop();
+    const body = parse(
+      JSON.parse(
+        await readFile(
+          new URL(contentRoot.slice(1) + articleFile(chapter), root),
+          'utf8',
+        ),
+      ),
+    );
+    const originals = new Set(
+      body.querySelectorAll('img').map((img) => img.getAttribute('src')),
+    );
+    for (const photo of photos) {
+      const full = photo.getAttribute('href');
+      assert.ok(originals.has(full), platform.label);
+      assert.equal(
+        photo.querySelector('img')?.getAttribute('src'),
+        full,
+        platform.label,
+      );
+    }
+  }
 });
