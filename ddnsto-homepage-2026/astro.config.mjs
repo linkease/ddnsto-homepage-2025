@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
 import { loadEnvFile } from 'node:process';
 import { publishedPaths } from './src/config/publishing.mjs';
 import {
@@ -54,6 +55,16 @@ export default defineConfig({
           sitemap({
             filter: (url) => publishedPaths.includes(new URL(url).pathname),
           }),
+          {
+            name: 'legacy-sitemap-url',
+            hooks: {
+              'astro:build:done': ({ dir }) =>
+                copyFile(
+                  new URL('sitemap-index.xml', dir),
+                  new URL('sitemap.xml', dir),
+                ),
+            },
+          },
         ]
       : []),
   ],

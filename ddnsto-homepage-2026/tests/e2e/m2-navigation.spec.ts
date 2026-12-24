@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test';
 test('首屏正文、菜单、锚点和固定栏定位', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page).toHaveTitle('DDNSTO · 远程访问，如此简单');
+  await expect(page).toHaveTitle(
+    'DDNSTO 内网穿透与远程访问｜NAS、路由器和远程桌面',
+  );
   await expect(page.locator('.hero h1')).toHaveText('远程访问，如此简单。');
   await expect(page.locator('[data-download=windows]')).toHaveAttribute(
     'href',
