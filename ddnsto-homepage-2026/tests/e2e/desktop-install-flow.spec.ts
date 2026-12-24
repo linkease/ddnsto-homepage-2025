@@ -6,7 +6,7 @@ import {
   TEST_DEVICE_TOKEN,
 } from './install-helpers';
 
-test('desktop installation order, manual steps and authenticated AI copy', async ({
+test('desktop installation order, script steps and authenticated AI copy', async ({
   page,
 }) => {
   const calls = await mockInstallScan(page);
@@ -31,11 +31,9 @@ test('desktop installation order, manual steps and authenticated AI copy', async
     'Linux✓',
     'Docker✓',
   ]);
-  await expect(page.locator('[data-method]:visible')).toHaveText([
-    '程序下载',
-    '一键脚本推荐',
-    'AI 帮我装',
-  ]);
+  await expect(
+    page.locator('[data-method]:visible [data-method-label]'),
+  ).toHaveText(['软件安装', '一键脚本', 'AI 帮我装']);
   const flow = page.locator('desktop-install-flow[method=script]');
   await expect(flow.locator('[data-flow-command-preview]')).toBeVisible();
   await expect(flow.locator('[data-flow-command-preview]')).toContainText(
@@ -93,35 +91,8 @@ test('desktop installation order, manual steps and authenticated AI copy', async
   ).toBe(true);
   await expect(feedback).not.toHaveAttribute('data-copied');
   expect(calls.filter((c) => c === 'start')).toHaveLength(1);
-  await page.getByRole('tab', { name: '程序下载', exact: true }).click();
+  await page.locator('[data-method=software]').click();
   await expect(flow.locator('[data-flow-output]')).toHaveValue('');
-  const manual = page.locator('desktop-install-flow[method=manual]');
-  await expect(
-    manual.locator('[data-flow-download-arch]:visible').first(),
-  ).toHaveAttribute('href', /darwin_cli_4\.2\.9/);
-  await manual.evaluate((element) =>
-    element.addEventListener('click', (event) => {
-      if ((event.target as Element).closest('[data-flow-download-arch]'))
-        event.preventDefault();
-    }),
-  );
-  await manual.locator('[data-flow-download-arch=amd64]').click();
-  await manual.locator('[data-flow-step="1"]').click();
-  await manual.getByRole('button', { name: '复制运行命令' }).click();
-  await expect(manual.locator('[data-flow-dialog-output]')).toHaveValue(
-    `chmod +x ./ddnsto_cli.amd64\n./ddnsto_cli.amd64 -u '${TEST_DEVICE_TOKEN}'`,
-  );
-  await expect(manual.locator('[data-flow-example]')).toHaveText(
-    await manual.locator('[data-flow-dialog-output]').inputValue(),
-  );
-  await manual.getByRole('button', { name: '关闭扫码弹窗' }).click();
-  await manual.locator('[data-flow-step="0"]').click();
-  await manual.locator('[data-flow-download-arch=arm64]').click();
-  await expect(manual.locator('[data-flow-output]')).toHaveValue('');
-  await expect(manual.locator('[data-flow-example]')).toHaveText(
-    '点击“复制运行命令”，扫码生成专属命令。',
-  );
-  await expect(manual.locator('[data-flow-status]')).toBeEmpty();
   await page.getByRole('tab', { name: 'AI 帮我装', exact: true }).click();
   const ai = page.locator('desktop-install-flow[method=ai]');
   await ai.getByRole('button', { name: '扫码填入令牌并复制' }).click();
@@ -132,10 +103,7 @@ test('desktop installation order, manual steps and authenticated AI copy', async
   await ai.getByRole('button', { name: '关闭扫码弹窗' }).click();
   await page.locator('[data-platform=linux]').click();
   await expect(ai.locator('[data-flow-output]')).toHaveValue('');
-  await page.getByRole('tab', { name: '程序下载', exact: true }).click();
-  await expect(
-    manual.locator('[data-flow-download-arch]:visible').first(),
-  ).toHaveAttribute('href', /linux-binary/);
+  await expect(page.locator('[data-method-panel=software]')).toBeVisible();
   await expect(
     page.locator('[data-flow-video], [data-platform-video]'),
   ).toHaveCount(0);
@@ -240,21 +208,13 @@ test('terminal examples start flush left and macOS download cards share a row', 
   expect(await script.locator('[data-flow-example]').textContent()).toBe(
     '$ 粘贴刚才复制的安装命令\n↵ 按回车',
   );
-  await page.getByRole('tab', { name: '程序下载', exact: true }).click();
-  const manual = page.locator('desktop-install-flow[method=manual]');
-  await expect(manual.getByLabel('目标设备架构')).toBeHidden();
-  const cards = manual.locator('[data-flow-download-arch]:visible');
+  await page.locator('[data-method=software]').click();
+  const cards = page.locator('[data-guide=macos] [data-gui-download]');
   await expect(cards).toHaveCount(2);
   const first = await cards.nth(0).boundingBox();
   const second = await cards.nth(1).boundingBox();
   expect(Math.abs(first!.y - second!.y)).toBeLessThan(1);
   expect(second!.x).toBeGreaterThan(first!.x + first!.width);
-  for (const card of await cards.all())
-    await expect(card).toHaveAttribute('href', /darwin_cli_4\.2\.9/);
-  await manual.locator('[data-flow-step="1"]').click();
-  expect(await manual.locator('pre').textContent()).toBe(
-    '点击“复制运行命令”，扫码生成专属命令。',
-  );
 });
 
 test('设备脚本切换下载方式共用本次扫码，清除后可再次获取', async ({ page }) => {

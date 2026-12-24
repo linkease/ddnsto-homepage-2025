@@ -35,11 +35,7 @@ test('首屏安装入口选择正确设备，脚本入口可达', async ({ page 
       'aria-pressed',
       'true',
     );
-    await expect(
-      page.locator(
-        id === 'macos' ? '[data-method-panel=manual]' : `[data-guide="${id}"]`,
-      ),
-    ).toBeVisible();
+    await expect(page.locator(`[data-guide="${id}"]`)).toBeVisible();
   }
   await page.getByRole('link', { name: '更多安装方式', exact: true }).click();
   await expect(page.locator('[data-platform]').first()).toHaveAttribute(

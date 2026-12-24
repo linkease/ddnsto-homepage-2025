@@ -72,14 +72,14 @@ test('method keyboard selection, unsupported platform recovery and terminal entr
   await expect(page.locator('[data-scan-state=idle]')).toBeVisible();
   await expect(page.locator('[data-preparation]')).toContainText('不要加 sudo');
   await page.locator('[data-platform=macos]').click();
-  await expect(page.locator('[data-method=manual]')).toHaveAttribute(
+  await expect(page.locator('[data-method=software]')).toHaveAttribute(
     'aria-selected',
     'true',
   );
   await page.locator('[data-method=script]').focus();
   await page.keyboard.press('Home');
-  await expect(page.locator('[data-method=manual]')).toBeFocused();
-  await expect(page.locator('[data-method-panel=manual]')).toBeVisible();
+  await expect(page.locator('[data-method=software]')).toBeFocused();
+  await expect(page.locator('[data-method-panel=software]')).toBeVisible();
   expect(requests).toEqual([]);
 });
 test('all commands and AI prompt copy exact text; asynchronous clipboard result cannot alter another platform', async ({

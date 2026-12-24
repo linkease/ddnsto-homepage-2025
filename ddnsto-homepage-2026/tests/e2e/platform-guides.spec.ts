@@ -121,8 +121,8 @@ test('latest tutorial modes retain official destinations and copy usable Compose
       expect(await code.textContent()).toMatch(/^services:\n  ddnsto:/);
     }
     if (['linux', 'macos'].includes(id)) {
-      await expect(page.locator('[data-method=software]')).toBeHidden();
-      await expect(page.locator('[data-method=manual]')).toHaveAttribute(
+      await expect(page.locator('[data-method=software]')).toBeVisible();
+      await expect(page.locator('[data-method=software]')).toHaveAttribute(
         'aria-selected',
         'true',
       );

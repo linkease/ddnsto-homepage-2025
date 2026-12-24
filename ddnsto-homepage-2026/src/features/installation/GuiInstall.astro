@@ -1,0 +1,351 @@
+---
+import {
+  guiPlatforms,
+  guiSteps,
+  guiDownloadUrl,
+  type GuiPlatform,
+} from '@/content/guiInstall';
+import { site } from '@/config/site';
+const { platform } = Astro.props as { platform: GuiPlatform };
+const config = guiPlatforms[platform];
+---
+
+<div class="gui-install">
+  <div data-step-panel="0">
+    <div class="gui-card">
+      <div class="gui-heading">
+        <span aria-hidden="true">↓</span><div>
+          <h4>下载安装</h4><p>DDNSTO 图形客户端 · {config.label}</p>
+        </div><small>稳定版</small>
+      </div>
+      <p class="gui-intro">
+        安装在你要远程访问的电脑上。选择对应安装包，即可下载最新稳定版。
+      </p>
+      <div
+        class:list={[
+          'gui-packages',
+          { 'gui-packages-linux': platform === 'linux' },
+        ]}
+      >
+        {
+          config.architectures.map(([arch, label, detail]) =>
+            platform === 'linux' ? (
+              <details data-gui-arch={arch}>
+                <summary>
+                  <>
+                    <strong>{label}</strong>
+                    <span>{detail}</span>
+                    <small>选择安装包 ↓</small>
+                  </>
+                </summary>
+                <div class="gui-formats">
+                  {config.formats.map(([format, title, hint]) => (
+                    <a
+                      href={guiDownloadUrl(platform, arch, format)}
+                      data-gui-download
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${label} ${title}`}
+                    >
+                      <strong>{title}</strong>
+                      <span>{hint}</span>
+                    </a>
+                  ))}
+                </div>
+              </details>
+            ) : (
+              <a
+                class="gui-package"
+                href={guiDownloadUrl(platform, arch, config.formats[0][0])}
+                data-gui-download
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`下载 ${config.label} ${label} 安装包`}
+              >
+                <>
+                  <strong>{label}</strong>
+                  <span>{detail}</span>
+                  <small>
+                    下载 {config.formats[0][2]}{' '}
+                    <span aria-hidden="true">↗</span>
+                  </small>
+                </>
+              </a>
+            ),
+          )
+        }
+      </div>
+      <p class="gui-requirement">{config.requirement}</p>
+    </div>
+    <div class="si-copy"><p>{config.install}</p></div>
+  </div>
+  <div data-step-panel="1" hidden>
+    <div class="gui-card">
+      <div class="gui-heading">
+        <span aria-hidden="true">✓</span><div>
+          <h4>扫码连接</h4><p>在客户端完成账号配置</p>
+        </div>
+      </div>
+      <ol class="gui-instructions">
+        <li>
+          <strong>打开 DDNSTO 的「设置」</strong><p>
+            点击「微信扫码获取
+            Token」，用微信扫描客户端显示的二维码并完成确认，Token 会自动填入。
+          </p>
+        </li>
+        <li>
+          <strong>保存设置，连接设备</strong><p>
+            设置便于识别的设备名称，点击「保存设置」，再点击「连接设备」。等待设备状态显示已连接。
+          </p>
+        </li>
+      </ol>
+      <p class="gui-requirement">
+        二维码在客户端内生成，无需在网页复制令牌，也无需运行终端命令。
+      </p>
+    </div>
+    <div class="si-copy">
+      <p>关闭客户端窗口后仍可保持后台连接；选择退出客户端会停止连接。</p>
+    </div>
+  </div>
+  <div data-step-panel="2" hidden>
+    <div class="gui-card">
+      <div class="gui-heading">
+        <span aria-hidden="true">↗</span><div>
+          <h4>添加访问域名</h4><p>把内网服务变成可远程访问的链接</p>
+        </div>
+      </div>
+      <ol class="gui-instructions">
+        <li>
+          <strong>在客户端点击「添加访问域名」</strong><p>
+            设备连接成功后，点击概览中的引导卡片，前往控制台。未登录时先完成登录。
+          </p>
+        </li>
+        <li>
+          <strong>选择设备，填写内网服务地址</strong><p>
+            如果设备尚未绑定套餐，先按提示绑定可用套餐，再添加访问域名。
+          </p>
+        </li>
+        <li>
+          <strong>保存后打开访问链接</strong><p>
+            保持被访问电脑开机、联网，并让 DDNSTO 保持连接。
+          </p>
+        </li>
+      </ol>
+      <a
+        class="gui-console"
+        href={site.consoleUrl}
+        target="_blank"
+        rel="noopener noreferrer">打开控制台 ↗</a
+      >
+    </div>
+    <div class="si-copy">
+      <p>
+        已关闭客户端引导卡片？可在设置中点击「重新显示配置引导」，也可以直接打开控制台配置。
+      </p>
+    </div>
+  </div>
+  <div
+    class="si-steps"
+    style="--si-step-count:3"
+    role="group"
+    aria-label={`${config.label}安装步骤`}
+  >
+    {
+      guiSteps.map((title, index) => (
+        <button
+          type="button"
+          data-install-step={index}
+          aria-pressed={index === 0}
+        >
+          <>
+            <span>{index + 1}</span>
+            <b>{title}</b>
+          </>
+        </button>
+      ))
+    }
+  </div>
+</div>
+<style>
+  .gui-card {
+    border: 1px solid #34363e;
+    border-radius: 16px;
+    padding: clamp(20px, 4vw, 36px);
+    background: #0d0f15;
+  }
+  .gui-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .gui-heading > span {
+    color: #00f0ff;
+    font-size: 32px;
+  }
+  .gui-heading > div {
+    min-width: 0;
+    flex: 1;
+  }
+  .gui-heading h4 {
+    font-size: 22px;
+    color: #f3f4f7;
+    margin: 0 0 6px;
+  }
+  .gui-heading p {
+    font-size: 14px;
+    color: #c7ced8;
+    margin: 0;
+  }
+  .gui-heading > small {
+    margin-left: auto;
+    color: #00f0ff;
+    white-space: nowrap;
+    border: 1px solid #00f0ff40;
+    border-radius: 6px;
+    padding: 4px 8px;
+  }
+  .gui-intro {
+    margin: 24px 0 20px;
+    color: #adb5c3;
+    line-height: 1.7;
+  }
+  .gui-packages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .gui-package,
+  details {
+    border: 1px solid #3b404b;
+    border-radius: 12px;
+    background: #171a23;
+    min-width: 0;
+  }
+  .gui-package {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+    text-decoration: none;
+  }
+  .gui-package strong,
+  summary strong {
+    color: #eef4f6;
+    font-size: 20px;
+  }
+  .gui-package > span,
+  summary > span {
+    color: #adb5c3;
+    font-size: 14px;
+  }
+  .gui-package small,
+  summary small {
+    color: #00f0ff;
+    margin-top: 12px;
+  }
+  .gui-package:hover,
+  details[open] {
+    border-color: #00f0ff;
+  }
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid #00f0ff;
+    outline-offset: 4px;
+  }
+  summary {
+    cursor: pointer;
+    padding: 24px;
+  }
+  summary strong,
+  summary > span,
+  summary small {
+    display: block;
+    margin-bottom: 8px;
+  }
+  .gui-formats {
+    display: grid;
+    gap: 12px;
+    padding: 0 18px 18px;
+  }
+  .gui-formats a {
+    display: grid;
+    gap: 5px;
+    padding: 12px;
+    border: 1px solid #434958;
+    border-radius: 8px;
+    color: #00f0ff;
+    text-decoration: none;
+  }
+  .gui-formats a:hover {
+    background: #00f0ff12;
+  }
+  .gui-formats span {
+    color: #b0b9c8;
+    font-size: 13px;
+  }
+  .gui-requirement {
+    color: #a3adbd;
+    font-size: 14px;
+    line-height: 1.8;
+    margin: 20px 0 0;
+  }
+  .gui-instructions {
+    padding-left: 24px;
+    margin: 24px 0 0;
+    color: #00f0ff;
+  }
+  .gui-instructions li {
+    padding-left: 6px;
+    margin-bottom: 22px;
+  }
+  .gui-instructions strong {
+    color: #edf2f7;
+  }
+  .gui-instructions p {
+    color: #b7c0ce;
+    line-height: 1.8;
+    margin: 8px 0 0;
+  }
+  /* Keep this CTA above the installation section’s general link styles. */
+  :global(#devices .install-guide) .gui-console {
+    display: inline-block;
+    padding: 12px 20px;
+    border-radius: 8px;
+    background: #00f0ff;
+    color: #061015;
+    opacity: 1;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  :global(#devices .install-guide) .gui-console:hover {
+    background: #5af6ff;
+  }
+  @media (max-width: 520px) {
+    .gui-packages-linux {
+      grid-template-columns: 1fr;
+    }
+    .gui-package,
+    summary {
+      padding: 18px 12px;
+    }
+    .gui-heading {
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+    .gui-heading > div {
+      min-width: 0;
+      flex: 1;
+    }
+    .gui-heading h4 {
+      font-size: 20px;
+    }
+    .gui-packages {
+      gap: 10px;
+    }
+    .gui-package strong,
+    summary strong {
+      font-size: 17px;
+    }
+  }
+</style>

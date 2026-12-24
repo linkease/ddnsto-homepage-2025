@@ -13,6 +13,7 @@ import {
 } from '@/content/installMethods';
 import { trackEvent } from '@/lib/analytics';
 import { platforms } from '@/content/homeInstallation';
+import { isGuiPlatform } from '@/content/guiInstall';
 import { createInstallAuthApi } from '../install-auth/api';
 import { InstallAuthSession, type AuthState } from '../install-auth/session';
 import { buildInstallCommand } from '../install-auth/commands.mjs';
@@ -114,7 +115,7 @@ export class InstallationGuide extends HTMLElement {
       '[data-platform-tutorial]',
     )!;
     tutorial.textContent = `查看 ${id === 'asusgo' ? '华硕' : item.label} 完整教程`;
-    tutorial.hidden = !item.url;
+    tutorial.hidden = !item.url || isGuiPlatform(id);
     if (item.url) tutorial.href = docsHref(item.url);
     else tutorial.removeAttribute('href');
     if (item.url && !docsHref(item.url).startsWith('/'))
@@ -130,7 +131,7 @@ export class InstallationGuide extends HTMLElement {
           : ['zspace', 'ugreen'].includes(id)
             ? ['docker', 'ai']
             : ['linux', 'macos'].includes(id)
-              ? ['manual', 'script', 'ai']
+              ? ['software', 'script', 'ai']
               : id.startsWith('terminal-')
                 ? ['script']
                 : id === 'windows'
@@ -153,7 +154,12 @@ export class InstallationGuide extends HTMLElement {
       tab.hidden = !methods.includes(tab.dataset.method!);
       const badge = tab.querySelector<HTMLElement>('small');
       if (badge)
-        badge.hidden = tab.dataset.method === 'compose' && id !== 'fnos';
+        badge.hidden =
+          tab.dataset.method === 'software'
+            ? !isGuiPlatform(id)
+            : tab.dataset.method === 'script'
+              ? isGuiPlatform(id)
+              : id !== 'fnos';
     }
     for (const method of [
       ...methods,

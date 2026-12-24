@@ -1,3 +1,4 @@
+import { guiPlatforms, guiSteps, isGuiPlatform } from './guiInstall';
 import design from './installationDesign.json' with { type: 'json' };
 import { platforms as documentedPlatforms } from './installation';
 import type { InstallPlatform } from './installation';
@@ -27,32 +28,27 @@ platforms.push({
   verifiedAt: '',
   sources: ['https://doc.istoreos.com/zh/guide/ddnsto/quickstart/'],
   branches: [],
-  steps: [
-    {
-      title: '下载程序',
-      text: '下载 macOS 命令行程序包并解压。',
-      kind: 'terminal',
-      links: [
-        {
-          label: '下载 macOS 程序包',
-          url: 'https://fw.koolcenter.com/binary/ddnsto/macOS/',
-        },
-      ],
-    },
-    {
-      title: '配置并启动',
-      text: '按对应文档，在终端中使用账号令牌启动 DDNSTO。',
-      kind: 'terminal',
-      links: [],
-    },
-    {
-      title: '查看设备',
-      text: '登录控制台，确认设备在线并管理访问链接。',
-      kind: 'ready',
-      links: [],
-    },
-  ],
+  steps: [],
 });
+
+// Desktop installation uses the current GUI flow, not the legacy screenshots or CLI packages.
+for (const platform of platforms) {
+  if (!isGuiPlatform(platform.id)) continue;
+  const config = guiPlatforms[platform.id];
+  platform.url = '';
+  platform.note = '';
+  platform.steps = guiSteps.map((title, index) => ({
+    title,
+    text:
+      index === 0
+        ? config.install
+        : index === 1
+          ? '在客户端微信扫码，保存设置并连接设备。'
+          : '设备连接后，在控制台添加访问域名。',
+    kind: 'ready',
+    links: [],
+  }));
+}
 
 export const selectablePlatforms = platforms.filter(
   (platform) => !['lede', 'readynas'].includes(platform.id),

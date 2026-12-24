@@ -27,17 +27,14 @@ test('Linux terminal thumbnails open the matching original and return focus', as
   await link.click();
   await shot.getByRole('button', { name: '关闭大图' }).click();
   await expect(link).toBeFocused();
-  await page.getByRole('tab', { name: '程序下载', exact: true }).click();
-  const manual = page.locator('desktop-install-flow[method=manual]');
-  await manual.locator('[data-flow-step="1"]').click();
-  await manual.locator('[data-shot-link]').click();
-  await expect(manual.locator('[data-shot-full]')).toHaveAttribute(
-    'src',
-    /linux-manual\.png$/,
-  );
-  await manual.getByRole('button', { name: '关闭大图' }).click();
+  await page.locator('[data-method=software]').click();
+  await expect(page.locator('[data-guide=linux]')).toBeVisible();
+  await expect(shot.locator('dialog')).not.toBeVisible();
+  await expect(
+    page.locator('[data-guide=linux] terminal-screenshot'),
+  ).toHaveCount(0);
   await page.locator('[data-platform=macos]').click();
-  await expect(manual.locator('dialog[open]')).toHaveCount(0);
+  await expect(shot.locator('dialog[open]')).toHaveCount(0);
 });
 
 test('Windows terminal entry uses its own screenshot', async ({ page }) => {
@@ -58,7 +55,7 @@ test('macOS illustrations are labelled and match script or manual installation',
 }) => {
   await page.goto('/?platform=macos#devices');
   await page.locator('[data-method=script]').click();
-  for (const method of ['script', 'manual']) {
+  for (const method of ['script']) {
     await page.locator(`[data-method="${method}"]`).click();
     const flow = page.locator(`desktop-install-flow[method="${method}"]`);
     await flow.locator('[data-flow-step="1"]').click();

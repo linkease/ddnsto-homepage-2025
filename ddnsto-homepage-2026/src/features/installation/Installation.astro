@@ -12,6 +12,8 @@ import {
 } from '@/content/installMethods';
 import { illustration } from './illustration';
 import SoftwareStep from './SoftwareStep.astro';
+import GuiInstall from './GuiInstall.astro';
+import { isGuiPlatform } from '@/content/guiInstall';
 import SoftwarePhotoDialog from './SoftwarePhotoDialog.astro';
 import Methods from './Methods.astro';
 import ContainerGuide from './ContainerGuide.astro';
@@ -127,7 +129,6 @@ const groups = [
               {
                 [
                   ['software', '软件安装'],
-                  ['manual', '程序下载'],
                   ['script', '一键脚本'],
                   ['ai', 'AI 帮我装'],
                   ['compose', 'Docker Compose'],
@@ -144,9 +145,9 @@ const groups = [
                     hidden={key === 'compose' || key === 'docker'}
                   >
                     <span data-method-label>{label}</span>
-                    {(key === 'script' || key === 'compose') && (
-                      <small>推荐</small>
-                    )}
+                    {(key === 'software' ||
+                      key === 'script' ||
+                      key === 'compose') && <small>推荐</small>}
                   </button>
                 ))
               }
@@ -273,7 +274,8 @@ const groups = [
                         </a>
                       </div>
                     )}
-                    {p.id !== 'ikuai' && (
+                    {isGuiPlatform(p.id) && <GuiInstall platform={p.id} />}
+                    {p.id !== 'ikuai' && !isGuiPlatform(p.id) && (
                       <div>
                         {p.steps.map((step, i) => (
                           <div data-step-panel={i} hidden={i !== 0}>
