@@ -33,6 +33,18 @@ export const footerGroups = [
     title: '帮助与沟通',
     links: [
       {
+        label: '远程访问家中的应用',
+        url: '/scenarios/apps/',
+      },
+      {
+        label: '群晖 NAS 安装指南',
+        url: '/devices/synology/',
+      },
+      {
+        label: 'Docker 安装指南',
+        url: '/devices/docker/',
+      },
+      {
         label: '问题反馈',
         url: 'https://github.com/linkease/ddnsto/issues',
       },

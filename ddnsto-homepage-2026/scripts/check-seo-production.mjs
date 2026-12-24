@@ -19,6 +19,9 @@ try {
     },
   );
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  const index = readFileSync(join(out, 'sitemap-index.xml'), 'utf8');
+  assert.ok(index.includes(`<loc>${origin}/sitemap-0.xml</loc>`));
+  assert.equal(readFileSync(join(out, 'sitemap.xml'), 'utf8'), index);
   const sitemap = readFileSync(join(out, 'sitemap-0.xml'), 'utf8');
   assert.equal((sitemap.match(/<loc>/g) || []).length, publishedPaths.length);
   for (const path of publishedPaths) {
