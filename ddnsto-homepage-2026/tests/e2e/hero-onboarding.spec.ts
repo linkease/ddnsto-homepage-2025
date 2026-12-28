@@ -1,5 +1,18 @@
 import { test, expect } from '@playwright/test';
 
+test('首屏说明的每行文字都在文案栏内', async ({ page }) => {
+  await page.goto('/');
+  const fitsColumn = await page.locator('.hero-value').evaluate((paragraph) => {
+    const text = document.createRange();
+    text.selectNodeContents(paragraph);
+    const column = paragraph.getBoundingClientRect();
+    return Array.from(text.getClientRects()).every(
+      (line) => line.left >= column.left - 1 && line.right <= column.right + 1,
+    );
+  });
+  expect(fitsColumn).toBe(true);
+});
+
 test('首屏三步键盘与快速切换保持单一面板，模拟不发业务请求', async ({
   page,
 }) => {

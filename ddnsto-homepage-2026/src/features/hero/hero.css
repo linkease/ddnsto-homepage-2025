@@ -76,7 +76,7 @@
   line-height: 1.85;
   color: #a3a9b7;
   margin: 0 0 32px;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 .hero-install-label {
   display: inline-flex;
@@ -346,10 +346,6 @@
   .hero {
     padding-top: 39px;
     padding-bottom: 48px;
-  }
-  .hero-value {
-    white-space: normal;
-    text-wrap: pretty;
   }
   .hero-workflow-panel {
     height: 300px;

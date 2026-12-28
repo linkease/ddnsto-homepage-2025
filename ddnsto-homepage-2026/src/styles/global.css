@@ -4,6 +4,11 @@
 html {
   scroll-behavior: smooth;
 }
+@media (hover: none) and (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
 body {
   margin: 0;
   background: var(--color-background);
