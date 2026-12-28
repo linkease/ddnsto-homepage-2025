@@ -35,13 +35,21 @@ test('首页文档、章节搜索和锚点均留在官网，深链接可刷新',
   });
   if (isMobile) {
     await expect(page.locator('#doc-categories')).toBeHidden();
-    await page.getByRole('button', { name: '浏览文档目录' }).click();
+    const toggle = page.getByRole('button', { name: '浏览文档目录' });
+    const heading = await page.locator('main h1').boundingBox();
+    await toggle.tap();
     await expect(page.locator('#doc-categories')).toBeVisible();
+    expect(await page.locator('main h1').boundingBox()).toEqual(heading);
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(page.locator('#doc-categories')).toBeHidden();
+    await toggle.tap();
   }
   const nav = page.getByRole('navigation', { name: '文档分类' });
   await nav.getByText('🟢 3分钟上手', { exact: true }).click();
   await nav.getByRole('link', { name: 'Windows', exact: true }).click();
   await expect(page.locator('main h1')).toContainText('Windows');
+  if (isMobile) await expect(page.locator('#doc-categories')).toBeHidden();
   const image = page.locator('.doc-body img').first();
   await image.scrollIntoViewIfNeeded();
   await expect(image).toHaveAttribute('src', /^\/docs\/content\/images\//);

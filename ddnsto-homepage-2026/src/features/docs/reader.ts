@@ -162,6 +162,7 @@ async function load(url: URL, mode: NavigationMode, retry = false) {
     const entries = groups.flatMap((g) => g.entries);
     if (!nav.querySelector('details')) {
       showCatalog(groups);
+      toggle.hidden = false;
       enableSearch(entries);
     }
     const entry = entries.find((item) => item.path === chapter);
@@ -208,6 +209,22 @@ toggle.addEventListener('click', () =>
     String(toggle.getAttribute('aria-expanded') !== 'true'),
   ),
 );
+for (const event of ['focusin', 'click']) {
+  document.addEventListener(event, (e) => {
+    if (
+      toggle.getAttribute('aria-expanded') === 'true' &&
+      !toggle.contains(e.target as Node) &&
+      !nav.contains(e.target as Node)
+    )
+      toggle.setAttribute('aria-expanded', 'false');
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.focus();
+  }
+});
 retryButton.addEventListener('click', () => {
   if (failedUrl)
     void load(

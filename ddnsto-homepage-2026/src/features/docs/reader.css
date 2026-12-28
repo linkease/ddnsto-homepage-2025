@@ -245,30 +245,82 @@ html:has(.docs-reader) {
   }
   .docs-tools {
     flex-wrap: wrap;
-    padding: 14px 0;
+    gap: 10px 8px;
+    padding: 12px 0;
+  }
+  .docs-tools > div:first-child {
+    width: 100%;
   }
   .doc-search {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+  }
+  .doc-search input {
+    min-height: 44px;
+    padding-right: 12px;
+  }
+  .doc-search kbd {
+    display: none;
+  }
+  .docs-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #34444c;
+    border-radius: 6px;
+    background: #141d22;
+    color: #c9e6e9;
+  }
+  .docs-mobile-toggle[aria-expanded='true'] {
+    color: #50dfeb;
+    border-color: #32848a;
+    background: #0e262c;
   }
   .docs-columns {
     display: block;
   }
   .docs-nav {
-    position: static;
-    max-height: none;
-    padding: 10px 0;
+    z-index: 4;
+    height: 0;
+    padding: 0;
     border: 0;
-    border-bottom: 1px solid #ffffff1a;
+    overflow: visible;
   }
-  .docs-mobile-toggle {
-    display: block;
-    padding: 8px 0;
-    border: 0;
-    background: transparent;
-    color: #b5d6dc;
-  }
-  .docs-mobile-toggle[aria-expanded='false'] ~ #doc-categories {
+  #doc-categories {
     display: none;
+    position: absolute;
+    inset: 4px 0 auto;
+    max-height: min(60dvh, calc(100dvh - var(--docs-sticky-height) - 16px));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 8px 12px;
+    border: 1px solid #343a44;
+    border-radius: 10px;
+    background: #151820;
+    box-shadow: 0 12px 32px #0007;
+  }
+  .docs-frame:has(.docs-mobile-toggle[aria-expanded='true']) #doc-categories {
+    display: block;
+  }
+  #doc-categories > p {
+    display: none;
+  }
+  .docs-nav details {
+    margin: 0;
+  }
+  .docs-nav details + details {
+    border-top: 1px solid #ffffff12;
+  }
+  .docs-nav summary,
+  .docs-nav a {
+    padding: 11px 8px;
+    line-height: 22px;
+  }
+  .docs-nav a {
+    margin-left: 12px;
   }
   .doc-article {
     padding-top: 20px;
