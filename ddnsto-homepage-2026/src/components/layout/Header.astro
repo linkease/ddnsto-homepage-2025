@@ -24,29 +24,24 @@ const navHref = (href: string) =>
       {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}
 
       <a href={site.docsUrl} aria-current={inDocs ? 'page' : undefined}>文档</a>
+      <a href={support.ticket} target="_blank" rel="noopener noreferrer"
+        >提交工单</a
+      >
     </nav>
     <div class="header-actions">
-      <a
-        class="ai-link"
-        href={support.ai}
-        target="_blank"
-        rel="noopener noreferrer"
-        ><svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-          ><path d="M12 8V4H8M4 12H2m20 0h-2M9 12v4m6-4v4"></path><rect
-            x="4"
-            y="8"
-            width="16"
-            height="12"
-            rx="2"></rect></svg
-        >AI 助手</a
-      >
+      {
+        !inDocs && (
+          <a
+            class="ai-link"
+            href={support.ai}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon name="robot" />
+            AI 助手
+          </a>
+        )
+      }
       {
         /* 暂时隐藏语言入口，恢复时取消下方注释。
       <span class="language" aria-label="当前语言：中文"
@@ -85,6 +80,9 @@ const navHref = (href: string) =>
       {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}
 
       <a href={site.docsUrl}>官方文档</a>
+      <a href={support.ticket} target="_blank" rel="noopener noreferrer"
+        >提交工单</a
+      >
     </nav></noscript
   >
 </header>
@@ -98,8 +96,10 @@ const navHref = (href: string) =>
     {navigation.map((item) => <a href={navHref(item.href)}>{item.label}</a>)}<a
       href={site.docsUrl}
       aria-current={inDocs ? 'page' : undefined}>官方文档</a
-    ><a href={support.ai} target="_blank" rel="noopener noreferrer">AI 助手</a
-    ><a
+    ><a href={support.ticket} target="_blank" rel="noopener noreferrer"
+      >提交工单</a
+    >
+    <a href={support.ai} target="_blank" rel="noopener noreferrer">AI 助手</a><a
       data-console-section="navbar_mobile"
       href={site.consoleUrl}
       target="_blank"
@@ -281,6 +281,7 @@ const navHref = (href: string) =>
   .language {
     color: #9ca3af;
   }
+  .ai-link :global(svg),
   .language :global(svg) {
     width: 16px;
     height: 16px;

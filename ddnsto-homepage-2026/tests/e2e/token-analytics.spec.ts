@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockInstallScan, TEST_DEVICE_TOKEN } from './install-helpers';
+import {
+  choosePlatform,
+  mockInstallScan,
+  TEST_DEVICE_TOKEN,
+} from './install-helpers';
 async function observe(page: Page, mode = 'record') {
   await page.evaluate((mode) => {
     document.documentElement.dataset.analyticsEnabled = 'true';
@@ -77,7 +81,7 @@ test('container events carry all entry dimensions, deduplicate copies and reset 
     'docker',
     'fnos',
   ]) {
-    await page.locator('[data-platform=' + platform + ']').click();
+    await choosePlatform(page, platform);
     for (const method of ['zspace', 'ugreen'].includes(platform)
       ? ['docker']
       : ['docker', 'compose']) {

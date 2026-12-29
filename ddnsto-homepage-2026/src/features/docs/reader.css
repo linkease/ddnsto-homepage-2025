@@ -23,9 +23,10 @@ html:has(.docs-reader) {
   z-index: 5;
   background: var(--refresh-bg);
   min-height: 74px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 310px) auto;
+  grid-template-areas: 'location search assistant';
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   border-bottom: 1px solid #ffffff1a;
   font-size: 14px;
@@ -34,12 +35,40 @@ html:has(.docs-reader) {
 .doc-crumb a {
   color: #a6b3c8;
 }
-.docs-tools span {
+.docs-location {
+  grid-area: location;
+}
+.docs-location > span {
   border-left: 1px solid #ffffff26;
   padding-left: 20px;
   margin-left: 20px;
 }
+.docs-tools .docs-ai {
+  grid-area: assistant;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  min-height: 40px;
+  border: 1px solid #2a5057;
+  border-radius: 8px;
+  background: #102025;
+  color: #92e7e9;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docs-ai svg {
+  width: 17px;
+  height: 17px;
+}
+.docs-tools .docs-ai:is(:hover, :focus-visible) {
+  border-color: #53c9cd;
+  background: #173036;
+  color: #c6faf9;
+}
 .doc-search {
+  grid-area: search;
   position: relative;
   width: min(310px, 100%);
   z-index: 4;
@@ -244,15 +273,36 @@ html:has(.docs-reader) {
     padding: 0 20px;
   }
   .docs-tools {
-    flex-wrap: wrap;
-    gap: 10px 8px;
-    padding: 12px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'location assistant'
+      'search directory';
+    gap: 6px 8px;
+    padding: 6px 0 12px;
   }
-  .docs-tools > div:first-child {
-    width: 100%;
+  .docs-tools .docs-ai {
+    min-height: 44px;
+    border-color: transparent;
+    background: transparent;
+    color: #92e7e9;
+  }
+  .docs-ai svg {
+    border-radius: 50%;
+    background: #153238;
+    box-shadow: 0 0 0 3px #153238;
+  }
+  .docs-tools .docs-ai:is(:hover, :focus-visible) {
+    border-color: transparent;
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .docs-tools .docs-ai:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
   }
   .doc-search {
-    flex: 1;
+    width: 100%;
     min-width: 0;
   }
   .doc-search input {
@@ -263,6 +313,7 @@ html:has(.docs-reader) {
     display: none;
   }
   .docs-mobile-toggle {
+    grid-area: directory;
     display: inline-flex;
     align-items: center;
     justify-content: center;

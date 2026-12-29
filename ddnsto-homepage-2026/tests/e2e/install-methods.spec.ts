@@ -7,6 +7,8 @@ import {
   downloadCommand,
 } from '../../src/content/installMethods';
 import {
+  choosePlatform,
+  platformControl,
   mockInstallScan,
   prepareAuthenticatedCommand,
   authenticatedCommand,
@@ -51,12 +53,12 @@ test('method keyboard selection, unsupported platform recovery and terminal entr
   await tabs.nth(1).click();
   await expect(acquire).toBeVisible();
   await expect(flow.locator('[data-flow-output]')).toHaveValue('');
-  await page.locator('[data-platform=docker]').click();
+  await choosePlatform(page, 'docker');
   await expect(page.locator('[data-method=script]')).toBeHidden();
   await expect(tabs.first()).toHaveText('命令安装');
   await expect(page.locator('[data-method-panel=docker]')).toBeVisible();
   await expect(page.locator('[data-platform=terminal-windows]')).toHaveCount(0);
-  await expect(page.locator('[data-platform=windows]')).toBeVisible();
+  await expect(await platformControl(page, 'windows')).toBeVisible();
   // The entry is temporarily commented out; its installation flow is retained.
   await page.goto('/?platform=terminal-windows#devices');
   await expect(page.locator('.install-method-tabs')).toBeHidden();
@@ -68,10 +70,10 @@ test('method keyboard selection, unsupported platform recovery and terminal entr
   await expect(page.locator('.si-command')).toHaveText(
     authenticatedCommand(windowsCommand),
   );
-  await page.locator('[data-platform=terminal-unix]').click();
+  await choosePlatform(page, 'terminal-unix');
   await expect(page.locator('[data-scan-state=idle]')).toBeVisible();
   await expect(page.locator('[data-preparation]')).toContainText('不要加 sudo');
-  await page.locator('[data-platform=macos]').click();
+  await choosePlatform(page, 'macos');
   await expect(page.locator('[data-method=software]')).toHaveAttribute(
     'aria-selected',
     'true',
@@ -113,7 +115,7 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
     );
     await expect(block.locator('[data-copy-status]')).toContainText('已复制');
   }
-  await page.locator('[data-platform=easepi]').click();
+  await choosePlatform(page, 'easepi');
   await page.locator('#method-ai').click();
   const ai = page.locator('desktop-install-flow[method=ai]');
   await ai.getByRole('button', { name: '扫码填入令牌并复制' }).click();
@@ -144,9 +146,9 @@ test('all commands and AI prompt copy exact text; asynchronous clipboard result 
     }),
   );
   await ai.getByRole('button', { name: '复制 AI 安装提示词' }).click();
-  await page.locator('[data-platform=windows]').click();
+  await choosePlatform(page, 'windows');
   await page.evaluate(() => (window as any).resolveCopy());
-  await expect(page.locator('[data-platform=windows]')).toBeFocused();
+  await expect(await platformControl(page, 'windows')).toBeFocused();
   await expect(ai.locator('[data-flow-status]')).toBeEmpty();
   await expect(ai.locator('[data-flow-output]')).toHaveValue('');
 });

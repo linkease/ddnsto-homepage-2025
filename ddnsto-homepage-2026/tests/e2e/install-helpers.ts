@@ -2,6 +2,19 @@ import { expect, type Page } from '@playwright/test';
 export const TEST_DEVICE_TOKEN = 'device-token-fixture';
 export const authenticatedCommand = (template: string) =>
   template.replaceAll("'token'", "'" + TEST_DEVICE_TOKEN + "'");
+export async function platformControl(page: Page, id: string) {
+  await page.locator('installation-guide:defined').waitFor();
+  const picker = page.getByRole('button', { name: /^选择安装设备/ });
+  return (await picker.isVisible())
+    ? picker
+    : page.locator(`[data-platform="${id}"]`);
+}
+export async function choosePlatform(page: Page, id: string) {
+  const control = await platformControl(page, id);
+  if ((await control.getAttribute('aria-expanded')) === 'false')
+    await control.click();
+  await page.locator(`[data-platform="${id}"]`).click();
+}
 export async function mockInstallScan(
   page: Page,
   options: {

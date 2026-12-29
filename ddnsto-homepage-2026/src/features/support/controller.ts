@@ -166,9 +166,14 @@ export class SupportHub extends HTMLElement {
       this.planScrollFrame = requestAnimationFrame(() => {
         this.planScrollFrame = 0;
         if (!this.isConnected || location.hash !== '#advanced-plan') return;
-        const offset = parseFloat(getComputedStyle(plan).scrollMarginTop) || 0;
+        const target =
+          plan
+            .closest('[data-native-stops]')
+            ?.querySelector('[data-plan-stop="advanced"]') ?? plan;
+        const offset =
+          parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
         window.scrollTo({
-          top: window.scrollY + plan.getBoundingClientRect().top - offset,
+          top: window.scrollY + target.getBoundingClientRect().top - offset,
           behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
             ? 'instant'
             : 'smooth',

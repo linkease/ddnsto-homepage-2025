@@ -54,6 +54,14 @@ export class InstallationGuide extends HTMLElement {
     this.addEventListener('keydown', this.onKeydown, { signal });
     window.addEventListener('popstate', this.readLocation, { signal });
     document.addEventListener('click', this.onIntent, { signal });
+    const closeOutside = (event: Event) => {
+      if (!(event.target as Element).closest('#platforms')) this.closePicker();
+    };
+    document.addEventListener('click', closeOutside, { signal });
+    document.addEventListener('focusin', closeOutside, { signal });
+    window
+      .matchMedia('(max-width: 600px)')
+      .addEventListener('change', () => this.closePicker(), { signal });
     this.readLocation();
   }
   disconnectedCallback() {
@@ -194,6 +202,12 @@ export class InstallationGuide extends HTMLElement {
     this.querySelectorAll<HTMLElement>('[data-platform]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.platform === id)),
     );
+    const selected = this.querySelector<HTMLButtonElement>(
+      '[data-platform][aria-pressed="true"]',
+    );
+    this.querySelector<HTMLElement>('#platform-picker-value')!.textContent =
+      selected?.querySelector('.platform-name')?.textContent || item.label;
+    this.closePicker();
     this.setStep(0);
     const select = this.panel?.querySelector<HTMLSelectElement>('select');
     if (select) {
@@ -223,9 +237,22 @@ export class InstallationGuide extends HTMLElement {
     if (note && branch) note.textContent = branch.note;
     this.setStep(0);
   }
+  private get picker() {
+    return this.querySelector<HTMLButtonElement>('.install-platform-picker')!;
+  }
+  private closePicker() {
+    if (this.picker.getAttribute('aria-expanded') === 'true')
+      this.picker.setAttribute('aria-expanded', 'false');
+  }
+  private choosePlatform(id: string) {
+    this.select(id);
+    this.querySelector<HTMLElement>('[data-selection-status]')!.hidden = true;
+    this.querySelector<HTMLElement>('[data-step-status]')!.textContent =
+      `已选择 ${[...platforms, ...terminalPlatforms].find((p) => p.id === this.active)!.label}，显示第 1 步。`;
+  }
   private onChange = (event: Event) => {
-    if ((event.target as HTMLElement).matches('[data-branch]'))
-      this.updateBranch();
+    const control = event.target as HTMLSelectElement;
+    if (control.matches('[data-branch]')) this.updateBranch();
   };
   private onClick = (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLButtonElement>(
@@ -267,11 +294,24 @@ export class InstallationGuide extends HTMLElement {
       this.querySelector<HTMLElement>('#method-software')?.focus();
       return;
     }
+    if (button === this.picker) {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      if (open) {
+        const options = this.querySelector<HTMLElement>('#platform-options')!;
+        const current = options.querySelector<HTMLElement>(
+          '[aria-pressed="true"]',
+        );
+        options.scrollTop = current
+          ? current.offsetTop - options.clientHeight / 2
+          : 0;
+      }
+      return;
+    }
     if (button.dataset.platform) {
-      this.select(button.dataset.platform);
-      this.querySelector<HTMLElement>('[data-selection-status]')!.hidden = true;
-      this.querySelector<HTMLElement>('[data-step-status]')!.textContent =
-        `已选择 ${[...platforms, ...terminalPlatforms].find((p) => p.id === this.active)!.label}，显示第 1 步。`;
+      if (this.picker.getAttribute('aria-expanded') === 'true')
+        this.picker.focus();
+      this.choosePlatform(button.dataset.platform);
     } else if (button.dataset.installStep !== undefined) {
       this.setStep(Number(button.dataset.installStep));
       this.querySelector<HTMLElement>('[data-step-status]')!.textContent =
@@ -576,6 +616,15 @@ export class InstallationGuide extends HTMLElement {
       this.command('primary');
   }
   private onKeydown = (event: KeyboardEvent) => {
+    if (
+      event.key === 'Escape' &&
+      this.picker.getAttribute('aria-expanded') === 'true'
+    ) {
+      event.preventDefault();
+      this.picker.focus();
+      this.closePicker();
+      return;
+    }
     const tabs = [
       ...this.querySelectorAll<HTMLButtonElement>(
         '[data-method]:not([hidden])',

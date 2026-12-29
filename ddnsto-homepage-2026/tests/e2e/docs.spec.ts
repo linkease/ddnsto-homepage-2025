@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { support } from '../../src/content/commerce';
 
 function catalog(...entries: [string, string][]) {
   return [
@@ -212,6 +213,38 @@ test('浏览器后退和前进恢复各自位置，后退断网时清除错误�
   await page.locator('.doc-retry').click();
   await expect(page.locator('.doc-body')).toContainText('第一篇的内容');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(1250);
+});
+
+test('文档工具栏可在阅读时打开 AI 助手并保留章节位置', async ({
+  page,
+  context,
+}) => {
+  await page.route('**/docs/content/**', (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith('catalog.json')
+        ? catalog(['guide.html', '教程'])
+        : '<h1>教程</h1>' + '<p>章节正文</p>'.repeat(120),
+    }),
+  );
+  await context.route(support.ai, (route) =>
+    route.fulfill({ body: 'AI 助手' }),
+  );
+  await page.goto('/docs/?page=guide.html');
+  await expect(page.locator('main h1')).toHaveText('教程');
+  await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }));
+  const assistant = page
+    .locator('.docs-tools')
+    .getByRole('link', { name: 'AI 助手', exact: true });
+  await expect(assistant).toBeInViewport();
+  const before = await page.evaluate(() => scrollY);
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    assistant.click(),
+  ]);
+  await expect(popup).toHaveURL(support.ai);
+  await popup.close();
+  await expect(page).toHaveURL(/page=guide\.html$/);
+  expect(await page.evaluate(() => scrollY)).toBe(before);
 });
 
 test('慢速重新加载长图时仍恢复到图中原位置', async ({ page }) => {

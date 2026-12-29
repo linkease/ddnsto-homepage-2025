@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { mockInstallScan, TEST_DEVICE_TOKEN } from './install-helpers';
+import {
+  choosePlatform,
+  mockInstallScan,
+  TEST_DEVICE_TOKEN,
+} from './install-helpers';
 
 test('every container token entry opens a fresh scan dialog, copies and clears', async ({
   page,
@@ -27,7 +31,7 @@ test('every container token entry opens a fresh scan dialog, copies and clears',
     'ugreen',
     'docker',
   ]) {
-    await page.locator(`[data-platform=${platform}]`).click();
+    await choosePlatform(page, platform);
     for (const method of platform === 'fnos'
       ? ['compose', 'docker']
       : ['unraid', 'terramaster', 'docker'].includes(platform)

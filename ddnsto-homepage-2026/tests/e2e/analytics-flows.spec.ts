@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockInstallScan, TEST_DEVICE_TOKEN } from './install-helpers';
+import {
+  choosePlatform,
+  mockInstallScan,
+  TEST_DEVICE_TOKEN,
+} from './install-helpers';
 
 async function observe(page: Page, mode = 'record') {
   await page.evaluate((mode) => {
@@ -185,7 +189,7 @@ test('QR acquisition failure does not count, and other platform scripts do not e
   expect(await events(page)).toEqual([]);
   await page.getByRole('button', { name: '关闭扫码弹窗' }).click();
   await mockInstallScan(page);
-  await page.locator('[data-platform=easepi]').click();
+  await choosePlatform(page, 'easepi');
   await page.getByRole('tab', { name: /一键脚本/ }).click();
   const flow = page.locator('desktop-install-flow[method=script]');
   await flow.getByRole('button', { name: '复制安装命令', exact: true }).click();
@@ -235,6 +239,7 @@ for (const mode of ['missing', 'throw', 'reject'])
       TEST_DEVICE_TOKEN,
     );
     const popupPromise = page.waitForEvent('popup');
+    await page.locator('[data-purchase-plan=standard]').focus();
     await page.locator('[data-purchase-plan=standard]').click();
     const popup = await popupPromise;
     await expect(popup).toHaveURL(/entry=purchase/);

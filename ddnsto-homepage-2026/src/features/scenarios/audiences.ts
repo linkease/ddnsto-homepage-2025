@@ -16,6 +16,15 @@ export class AudienceTabs extends HTMLElement {
     if (this.lifetime) return;
     this.lifetime = new AbortController();
     const options = { signal: this.lifetime.signal };
+    const stacked = matchMedia('(min-width: 1024px)');
+    const tablist = this.querySelector<HTMLElement>('[role="tablist"]')!;
+    const syncOrientation = () =>
+      tablist.setAttribute(
+        'aria-orientation',
+        stacked.matches ? 'vertical' : 'horizontal',
+      );
+    syncOrientation();
+    stacked.addEventListener('change', syncOrientation, options);
     this.addEventListener(
       'click',
       (event) => {

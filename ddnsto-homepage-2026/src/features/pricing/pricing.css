@@ -217,3 +217,101 @@
     animation: none;
   }
 }
+
+.plan-stops {
+  display: none;
+}
+#pricing .plan-slot {
+  scroll-margin-top: var(--section-offset);
+  display: grid;
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  html:has(.plan-track [data-snapping]) {
+    scroll-snap-type: y mandatory;
+  }
+  .plan-track[data-native-stops] {
+    --plan-step: 100lvh;
+    position: relative;
+    display: grid;
+  }
+  .plan-track[data-native-stops] .plan-stops {
+    display: grid;
+    grid-auto-rows: var(--plan-step);
+    grid-area: 1 / 1;
+    align-self: start;
+    pointer-events: none;
+  }
+  .plan-track[data-native-stops] [data-plan-stop] {
+    height: 1px;
+    scroll-margin-top: var(--section-offset);
+    scroll-snap-align: none;
+  }
+  .plan-track[data-native-stops] [data-plan-stop][data-snapping] {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  #pricing .plan-track[data-native-stops] plan-deck {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: var(--section-offset);
+    align-self: start;
+    margin-bottom: 0;
+  }
+  .plan-track[data-native-stops]::after {
+    content: '';
+    grid-area: 1 / 1;
+    height: calc(var(--card-height) + var(--plan-step) * var(--deck-layers));
+    pointer-events: none;
+  }
+  html:has(plan-deck[data-entry-stop]) {
+    overflow-y: hidden;
+  }
+  #pricing plan-deck[data-measured] {
+    --deck-peek: clamp(12px, 4.3vw, 19px);
+    --deck-gutter: calc(var(--deck-peek) * var(--deck-layers) + 5px);
+    padding-right: var(--deck-gutter);
+  }
+  #pricing plan-deck[data-measured] .package-card {
+    padding: 24px;
+    min-height: min(118vw, 58svh, 500px);
+  }
+  #pricing plan-deck[data-measured] li + li {
+    margin-top: 12px;
+  }
+  #pricing plan-deck[data-stacked] {
+    position: relative;
+    gap: 0;
+    isolation: isolate;
+    overflow-anchor: none;
+  }
+  #pricing [data-stacked] .plan-slot {
+    grid-area: 1 / 1;
+    pointer-events: none;
+  }
+  #pricing [data-stacked] .package-card {
+    background-color: #12121a;
+    will-change: transform;
+    pointer-events: none;
+  }
+  #pricing
+    [data-stacked]
+    .package-card:not([data-front])
+    :is(.package-ribbon, .pricing-target-label) {
+    visibility: hidden;
+  }
+  #pricing [data-stacked] .package-card[data-front] {
+    pointer-events: auto;
+  }
+}
+@media (max-width: 767px) and (max-height: 640px) {
+  #pricing plan-deck[data-measured] .package-card {
+    padding: 20px;
+  }
+  #pricing plan-deck[data-measured] .package-price {
+    margin-bottom: 12px;
+  }
+  #pricing plan-deck[data-measured] li + li {
+    margin-top: 8px;
+  }
+}
