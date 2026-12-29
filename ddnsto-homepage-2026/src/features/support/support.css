@@ -154,6 +154,9 @@
   font-size: 14px;
   color: var(--color-link);
 }
+:where(#site-support) .customer-ai-link:is(:hover, :focus-visible) {
+  color: #c6faf9;
+}
 :where(#site-support) .customer-ai-link > :first-child {
   color: var(--color-body);
 }
@@ -186,32 +189,6 @@
   }
 }
 
-:where(#site-support) .ticket-launcher {
-  position: fixed;
-  right: calc(var(--support-edge) + 19px);
-  bottom: var(--gift-bottom);
-  z-index: 59;
-  width: 72px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 54px;
-  font-size: 12px;
-  text-decoration: none;
-}
-:where(#site-support) .ticket-launcher:any-link {
-  color: var(--color-link);
-}
-:where(#site-support) .support-launchers:has(.tcp-gift) .ticket-launcher {
-  bottom: calc(var(--gift-bottom) + 110px);
-}
-:where(#site-support) .ticket-icon {
-  display: block;
-  width: 68px;
-  height: 68px;
-}
 :where(#site-support) .gift-toggle {
   display: flex;
   flex-direction: column;
@@ -411,6 +388,11 @@
   line-height: 1.5;
   padding-right: 12px;
 }
+@media (hover: none) and (pointer: coarse) {
+  #site-support :is(#customer-title, #gift-title):focus {
+    outline: none;
+  }
+}
 :where(#site-support) .quiet {
   border: 0;
   background: none;
@@ -487,7 +469,6 @@
     box-shadow: 0 -4px 20px #16365708;
   }
   :where(#site-support) .customer-launcher,
-  :where(#site-support) .ticket-launcher,
   :where(#site-support) .tcp-gift {
     position: static;
     width: 100%;
@@ -495,7 +476,6 @@
     filter: none;
   }
   :where(#site-support) .customer-launcher,
-  :where(#site-support) .ticket-launcher,
   :where(#site-support) .gift-toggle {
     display: flex;
     flex-direction: row;
@@ -505,16 +485,8 @@
     width: 100%;
     min-height: 44px;
   }
-  :where(#site-support) .ticket-launcher,
   :where(#site-support) .tcp-gift {
     border-left: 1px solid var(--color-border);
-  }
-  :where(#site-support) .ticket-launcher {
-    font-size: 13px;
-  }
-  :where(#site-support) .ticket-icon {
-    width: 30px;
-    height: 30px;
   }
   :where(#site-support) .puppy {
     width: 36px;

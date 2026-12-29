@@ -445,12 +445,16 @@
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding-right: 20px;
 }
+#devices .install-picker-label,
+#devices .install-platform-picker {
+  display: none;
+}
 #devices .install-platforms h3 {
   color: rgb(156, 163, 175);
   margin: 4px 0px 10px;
   font-size: 12px;
 }
-#devices .install-platforms > div + div {
+#devices .install-platform-group + .install-platform-group {
   margin-top: 16px;
 }
 #devices .install-platform-grid {
@@ -976,6 +980,83 @@
   }
 }
 @media (max-width: 600px) {
+  #devices .install-picker-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #a7b0be;
+    font-size: 13px;
+  }
+  #devices .install-platform-picker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 46px;
+    padding: 9px 14px;
+    border: 1px solid #375358;
+    border-radius: 10px;
+    background: #14171e;
+    color: #f3f7fa;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  #devices .install-platform-picker[aria-expanded='true'] {
+    border-color: #41cbd2;
+  }
+  #devices .install-picker-chevron {
+    width: 9px;
+    height: 9px;
+    margin: -4px 2px 0 0;
+    border: solid #82d8db;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  #devices [aria-expanded='true'] .install-picker-chevron {
+    transform: translate(0, 4px) rotate(225deg);
+  }
+  #devices .install-platform-picker[aria-expanded='false'] + #platform-options {
+    display: none;
+  }
+  #devices #platform-options {
+    position: relative;
+    max-height: min(48dvh, 380px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #47535e transparent;
+    margin-top: 8px;
+    padding: 12px;
+    border: 1px solid #313641;
+    border-radius: 12px;
+    background: #161920;
+  }
+  #devices .install-platform-group + .install-platform-group {
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid #2c313b;
+  }
+  #devices .install-platform-group h3 {
+    margin: 0 0 8px;
+    color: #abb4c2;
+    font-size: 12px;
+  }
+  #devices #platform-options .install-platform-grid button {
+    min-height: 44px;
+    gap: 3px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: #20242d;
+    color: #e3e8ef;
+    font-size: 13px;
+  }
+  #devices #platform-options button[aria-pressed='true'] {
+    border-color: #4fcbd0;
+    background: #17383c;
+    color: #9ff8f5;
+  }
+  #devices #platform-options button[aria-pressed='false'] [aria-hidden] {
+    display: none;
+  }
   #devices .install-guide {
     padding: 12px;
   }
@@ -1074,10 +1155,10 @@
   font-family: inherit;
   line-height: 1.5;
 }
-#devices .install-platform-grid button span {
+#devices .install-platform-grid button [aria-hidden] {
   font-size: 12px;
 }
-#devices .install-platform-grid button[aria-pressed='false'] span {
+#devices .install-platform-grid button[aria-pressed='false'] [aria-hidden] {
   visibility: hidden;
 }
 #devices .script-acquire {

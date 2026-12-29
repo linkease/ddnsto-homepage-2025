@@ -1,3 +1,4 @@
+import { choosePlatform } from './install-helpers';
 import { test, expect } from '@playwright/test';
 
 test('container methods, keyboard switching and exact template copies', async ({
@@ -36,7 +37,7 @@ test('container methods, keyboard switching and exact template copies', async ({
   expect(await page.evaluate(() => (window as any).copiedTemplate)).toMatch(
     /^sudo docker run/,
   );
-  await page.locator('[data-platform=docker]').click();
+  await choosePlatform(page, 'docker');
   await expect(page.locator('[data-method]:visible')).toHaveCount(3);
   await expect(page.locator('[data-method=script]')).toBeHidden();
   await page.locator('[data-method=compose]').click();
@@ -44,7 +45,7 @@ test('container methods, keyboard switching and exact template copies', async ({
   expect(await page.evaluate(() => (window as any).copiedTemplate)).toBe(
     'docker-compose up -d\n',
   );
-  await page.locator('[data-platform=fnos]').click();
+  await choosePlatform(page, 'fnos');
   await expect(compose).toBeVisible();
 });
 
@@ -61,13 +62,13 @@ test('NAS updated steps, signature help and copy failure are usable', async ({
   );
   await qnap.locator('[data-install-step="2"]').click();
   await expect(qnap.locator('[data-step-panel="2"]')).toContainText('设备编号');
-  await page.locator('[data-platform=synology]').click();
+  await choosePlatform(page, 'synology');
   const synology = page.locator('[data-guide=synology]');
   await synology.locator('[data-install-step="1"]').click();
   await expect(synology.locator('[data-step-panel="1"]')).toContainText(
     '上传套件',
   );
-  await page.locator('[data-platform=fnos]').click();
+  await choosePlatform(page, 'fnos');
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -105,7 +106,7 @@ test('latest tutorial modes retain official destinations and copy usable Compose
     'ikuai',
     'windows',
   ]) {
-    await page.locator(`[data-platform=${id}]`).click();
+    await choosePlatform(page, id);
     const guide = page.locator('[data-method-panel]:visible');
     await expect(guide).toBeVisible();
     if (['docker', 'unraid', 'terramaster'].includes(id)) {
@@ -159,7 +160,7 @@ test('each script platform uses the approved concise introductory copy', async (
     'macos',
     'terminal-unix',
   ]) {
-    await page.locator(`[data-platform=${id}]`).click();
+    await choosePlatform(page, id);
     if (id !== 'terminal-unix')
       await page.locator('[data-method=script]').click();
     if (id !== 'terminal-unix') {
@@ -231,7 +232,7 @@ test('NAS token wording and hidden Windows script match the requested UI', async
 }) => {
   await page.goto('/?platform=terramaster#devices');
   for (const id of ['terramaster', 'unraid', 'zspace', 'ugreen']) {
-    await page.locator(`[data-platform=${id}]`).click();
+    await choosePlatform(page, id);
     await expect(
       page
         .locator(
@@ -240,17 +241,17 @@ test('NAS token wording and hidden Windows script match the requested UI', async
         .last(),
     ).toContainText('填写扫码获取的用户令牌');
   }
-  await page.locator('[data-platform=docker]').click();
+  await choosePlatform(page, 'docker');
   await expect(
     page.locator('#devices a[href="https://www.docker.com/"]'),
   ).toHaveCount(0);
-  await page.locator('[data-platform=windows]').click();
+  await choosePlatform(page, 'windows');
   await expect(page.locator('[data-method=script]')).toBeHidden();
   await expect(page.locator('[data-method]:visible')).toHaveCount(2);
   await page.locator('[data-method=software]').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-method=ai]')).toBeFocused();
   await expect(page.locator('[data-method-panel=ai]')).toBeVisible();
-  await page.locator('[data-platform=openwrt]').click();
+  await choosePlatform(page, 'openwrt');
   await expect(page.locator('[data-method=script]')).toBeVisible();
 });

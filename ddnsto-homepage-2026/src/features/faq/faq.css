@@ -1,11 +1,6 @@
 #faq.faq-section {
   padding-block: 88px;
 }
-@media (max-width: 760px) {
-  #faq.faq-section {
-    padding-block: 56px;
-  }
-}
 #faq {
   background: #0a0a0f;
   --color-text: #fff;
@@ -145,8 +140,50 @@
   stroke-linejoin: round;
 }
 @media (max-width: 767px) {
+  #faq.faq-section {
+    padding-block: 40px;
+  }
+  #faq .faq-heading {
+    margin-bottom: 28px;
+  }
   #faq .faq-heading h2 {
+    margin-bottom: 8px;
     font-size: 30px;
     line-height: 36px;
+  }
+  #faq .faq-highlight-group + .faq-highlight-group {
+    margin-top: 22px;
+  }
+  #faq .faq-highlight-group > h3 {
+    margin-bottom: 8px;
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: normal;
+  }
+  #faq .faq-highlight-panel {
+    padding: 0 14px;
+    border-radius: 12px;
+  }
+  #faq .faq-highlight-panel summary {
+    min-height: 48px;
+    gap: 10px;
+    padding: 12px 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  #faq .faq-highlight-panel svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  #faq .faq-highlight-panel p {
+    padding-bottom: 14px;
+    line-height: 24px;
+  }
+  #faq .faq-ai {
+    margin-top: 20px;
+  }
+  #faq .faq-ai a {
+    min-height: 44px;
   }
 }

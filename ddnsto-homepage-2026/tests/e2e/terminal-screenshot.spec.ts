@@ -1,3 +1,4 @@
+import { choosePlatform } from './install-helpers';
 import { test, expect } from '@playwright/test';
 
 test('Linux terminal thumbnails open the matching original and return focus', async ({
@@ -33,7 +34,7 @@ test('Linux terminal thumbnails open the matching original and return focus', as
   await expect(
     page.locator('[data-guide=linux] terminal-screenshot'),
   ).toHaveCount(0);
-  await page.locator('[data-platform=macos]').click();
+  await choosePlatform(page, 'macos');
   await expect(shot.locator('dialog[open]')).toHaveCount(0);
 });
 

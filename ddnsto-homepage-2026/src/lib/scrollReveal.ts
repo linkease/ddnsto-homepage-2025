@@ -20,13 +20,15 @@ export function setupScrollReveal() {
         if (seen.has(element)) continue;
         seen.add(element);
         if (
+          element.closest('plan-deck[data-stacked]') ||
           media.matches ||
           document.hidden ||
           element.contains(document.activeElement)
         )
           continue;
+        const item = element.closest('.plan-slot') ?? element;
         const cards = element.matches('.package-card, .feature-card')
-          ? [...element.parentElement!.children]
+          ? [...item.parentElement!.children]
           : [];
         const animation = element.animate(
           [
@@ -35,7 +37,7 @@ export function setupScrollReveal() {
           ],
           {
             duration: 500,
-            delay: Math.max(0, cards.indexOf(element)) * 80,
+            delay: Math.max(0, cards.indexOf(item)) * 80,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'backwards',
           },

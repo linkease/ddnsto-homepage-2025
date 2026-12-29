@@ -15,71 +15,89 @@ import './pricing.css';
         免费使用，每个设备需绑定一个套餐，需要更多功能时升级。
       </p>
     </div>
-    <div class="prices">
-      {
-        commerce.plans.map((plan) => (
-          <article
-            class={`package-card package-${plan.id}`}
-            id={plan.id === 'advanced' ? 'advanced-plan' : undefined}
-            tabindex={plan.id === 'advanced' ? -1 : undefined}
-          >
-            {plan.id === 'standard' && <div class="package-ribbon">推荐</div>}
-            {plan.id === 'advanced' && (
-              <>
-                <span class="pricing-flash-ring" hidden aria-hidden="true" />
-                <p class="pricing-target-label" hidden>
-                  TCP 优惠对应此套餐
-                </p>
-              </>
-            )}
-            <div class="package-heading">
-              <h3>{plan.title}</h3>
-              {plan.description && <p>{plan.description}</p>}
+    <div class="plan-track">
+      <div class="plan-stops" aria-hidden="true">
+        {commerce.plans.map((plan) => <span data-plan-stop={plan.id} />)}
+      </div>
+      <plan-deck class="prices">
+        {
+          commerce.plans.map((plan) => (
+            <div
+              class="plan-slot"
+              id={plan.id === 'advanced' ? 'advanced-plan' : undefined}
+              tabindex={plan.id === 'advanced' ? -1 : undefined}
+            >
+              <article class={`package-card package-${plan.id}`}>
+                {plan.id === 'standard' && (
+                  <div class="package-ribbon">推荐</div>
+                )}
+                {plan.id === 'advanced' && (
+                  <>
+                    <span
+                      class="pricing-flash-ring"
+                      hidden
+                      aria-hidden="true"
+                    />
+                    <p class="pricing-target-label" hidden>
+                      TCP 优惠对应此套餐
+                    </p>
+                  </>
+                )}
+                <div class="package-heading">
+                  <h3>{plan.title}</h3>
+                  {plan.description && <p>{plan.description}</p>}
+                </div>
+                <div class="package-price">
+                  <strong>{plan.price.split('/')[0]}</strong>
+                  {plan.price.includes('/') && (
+                    <span>/{plan.price.split('/')[1]}</span>
+                  )}
+                </div>
+                <ul>
+                  {plan.id === 'advanced' && (
+                    <li class="package-tcp">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m5 12 4 4L19 6" />
+                      </svg>
+                      <span>{commerce.tcpOffer.text}</span>
+                    </li>
+                  )}
+                  {plan.benefits.map((text) => (
+                    <li>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m5 12 4 4L19 6" />
+                      </svg>
+                      <span>{text}</span>
+                    </li>
+                  ))}
+                </ul>
+                {plan.id === 'bulk' && (
+                  <button type="button" class="package-contact" data-customer>
+                    联系客服
+                  </button>
+                )}
+                {plan.id !== 'bulk' && (
+                  <a
+                    class="package-buy"
+                    data-purchase-plan={plan.id}
+                    href={commerce.purchase}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`购买${plan.title}`}
+                  >
+                    购买
+                  </a>
+                )}
+              </article>
             </div>
-            <div class="package-price">
-              <strong>{plan.price.split('/')[0]}</strong>
-              {plan.price.includes('/') && (
-                <span>/{plan.price.split('/')[1]}</span>
-              )}
-            </div>
-            <ul>
-              {plan.id === 'advanced' && (
-                <li class="package-tcp">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
-                  <span>{commerce.tcpOffer.text}</span>
-                </li>
-              )}
-              {plan.benefits.map((text) => (
-                <li>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ul>
-            {plan.id === 'bulk' && (
-              <button type="button" class="package-contact" data-customer>
-                联系客服
-              </button>
-            )}
-            {plan.id !== 'bulk' && (
-              <a
-                class="package-buy"
-                data-purchase-plan={plan.id}
-                href={commerce.purchase}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`购买${plan.title}`}
-              >
-                购买
-              </a>
-            )}
-          </article>
-        ))
-      }
+          ))
+        }
+      </plan-deck>
     </div>
   </div>
 </section>
+<script>
+  import { PlanDeck } from './plan-deck';
+  if (!customElements.get('plan-deck'))
+    customElements.define('plan-deck', PlanDeck);
+</script>

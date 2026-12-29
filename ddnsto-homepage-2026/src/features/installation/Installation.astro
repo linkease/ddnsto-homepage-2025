@@ -40,6 +40,8 @@ const groups = [
     ],
   },
 ];
+const platformLabel = (p: { id: string; label: string }) =>
+  p.id === 'asusgo' ? '华硕' : p.id === 'macos' ? 'Mac OS' : p.label;
 ---
 
 <section
@@ -69,10 +71,23 @@ const groups = [
           role="group"
           aria-label="设备平台"
         >
-          {
-            groups.map((group) => (
-              <div>
-                <>
+          <span class="install-picker-label" id="platform-picker-label"
+            >选择安装设备</span
+          >
+          <button
+            type="button"
+            class="install-platform-picker"
+            aria-labelledby="platform-picker-label platform-picker-value"
+            aria-controls="platform-options"
+            aria-expanded="false"
+          >
+            <strong id="platform-picker-value">EasePi</strong>
+            <span aria-hidden="true" class="install-picker-chevron"></span>
+          </button>
+          <div id="platform-options">
+            {
+              groups.map((group) => (
+                <div class="install-platform-group">
                   <h3>{group.label}</h3>
                   <div
                     class:list={[
@@ -87,19 +102,15 @@ const groups = [
                         aria-pressed={p.id === 'easepi'}
                         aria-controls="platform-guide"
                       >
-                        {p.id === 'asusgo'
-                          ? '华硕'
-                          : p.id === 'macos'
-                            ? 'Mac OS'
-                            : p.label}
+                        <span class="platform-name">{platformLabel(p)}</span>
                         <span aria-hidden="true">✓</span>
                       </button>
                     ))}
                   </div>
-                </>
-              </div>
-            ))
-          }
+                </div>
+              ))
+            }
+          </div>
           <noscript
             ><p>选择下方设备安装说明：</p><ul>
               {
@@ -368,6 +379,8 @@ const groups = [
   <noscript
     ><style>
       #devices #platforms button,
+      #devices .install-picker-label,
+      #devices .install-platform-picker,
       #devices .si-steps,
       #devices .install-method-tabs,
       #devices [data-copy-id],

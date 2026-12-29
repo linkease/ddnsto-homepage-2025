@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
+  choosePlatform,
   prepareAuthenticatedCommand,
   TEST_DEVICE_TOKEN,
   mockInstallScan,
@@ -87,7 +88,7 @@ test('invalid token cannot enable commands; retry and platform change clear cred
 }) => {
   await page.goto('/?platform=terminal-windows#devices');
   await prepareAuthenticatedCommand(page);
-  await page.locator('[data-platform=terminal-unix]').click();
+  await choosePlatform(page, 'terminal-unix');
   await expect(page.locator('.si-command')).toBeEmpty();
   await page.route('**/api/auth/install-scan/redeem/', (route) =>
     route.fulfill({ json: [{ id: 1, token: 'bad\ntoken' }] }),
@@ -135,7 +136,7 @@ test('leaving the platform during profile fetch discards late credentials', asyn
   await expect(
     page.getByRole('dialog', { name: '微信扫码确认账号' }),
   ).toBeHidden();
-  await page.locator('[data-platform=linux]').click();
+  await choosePlatform(page, 'linux');
   await page.locator('[data-method=script]').click();
   release();
   await page.waitForTimeout(200);

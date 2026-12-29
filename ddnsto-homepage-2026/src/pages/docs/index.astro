@@ -1,6 +1,8 @@
 ---
 import SiteLayout from '@/layouts/SiteLayout.astro';
 import Header from '@/components/layout/Header.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { support } from '@/content/commerce';
 import { sourceRoot } from '@/features/docs/urls.mjs';
 import '@/features/docs/reader.css';
 ---
@@ -13,7 +15,7 @@ import '@/features/docs/reader.css';
   <main id="main" class="docs-reader refresh-surface">
     <div class="docs-frame">
       <div class="docs-tools">
-        <div>
+        <div class="docs-location">
           <a href="/">返回首页</a><span>文档中心</span><small
             class="doc-status"
             role="status"></small><button class="doc-retry" type="button" hidden
@@ -30,6 +32,14 @@ import '@/features/docs/reader.css';
           <kbd aria-hidden="true">⌘ / Ctrl K</kbd><div id="doc-results" hidden>
           </div>
         </div>
+        <a
+          class="docs-ai"
+          href={support.ai}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon name="robot" />AI 助手
+        </a>
         <button
           type="button"
           class="docs-mobile-toggle"

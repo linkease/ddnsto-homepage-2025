@@ -2,6 +2,8 @@ import { docsHref } from '../../src/features/docs/urls.mjs';
 import { test, expect } from '@playwright/test';
 import { installCommand as template } from '../../src/content/installMethods';
 import {
+  choosePlatform,
+  platformControl,
   prepareAuthenticatedCommand,
   authenticatedCommand,
 } from './install-helpers';
@@ -26,7 +28,7 @@ test('all design platforms have matching illustrations, steps, links and reset s
       ).toHaveCount(0);
       await page.goto(`/?platform=${p.id}#devices`);
     } else {
-      await page.locator(`#platforms [data-platform="${p.id}"]`).click();
+      await choosePlatform(page, p.id);
     }
     if (p.id === 'fnos') {
       await expect(page.locator('[data-method="compose"]')).toHaveAttribute(
@@ -94,7 +96,7 @@ test('all design platforms have matching illustrations, steps, links and reset s
       ).toContainText(s.text);
     }
   }
-  await page.locator('[data-platform="openwrt"]').click();
+  await choosePlatform(page, 'openwrt');
   await expect(page.locator('[data-guide="openwrt"] .si-steps')).toContainText(
     '开始配置',
   );
@@ -116,7 +118,7 @@ test('all design platforms have matching illustrations, steps, links and reset s
   await expect(
     page.locator('[data-guide="openwrt"] [data-step-panel]:visible .si-window'),
   ).toContainText('生成远程链接');
-  await page.locator('[data-platform="easepi"]').click();
+  await choosePlatform(page, 'easepi');
   await expect(
     page.locator('[data-guide="easepi"] [data-step-panel="0"]'),
   ).toBeVisible();
@@ -127,6 +129,36 @@ test('all design platforms have matching illustrations, steps, links and reset s
   ).toBe(true);
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('手机设备选择器随深链接和宽屏按钮同步', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?platform=terminal-unix#devices');
+  const picker = page.getByRole('button', { name: /^选择安装设备/ });
+  await expect(picker).toHaveText('macOS / Linux');
+  await expect(page.locator('[data-platform]:visible')).toHaveCount(0);
+  await picker.click();
+  await expect(page.locator('[data-platform=terminal-unix]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeFocused();
+  await expect(picker).toHaveAttribute('aria-expanded', 'false');
+  await picker.click();
+  await page.locator('[data-platform=openwrt]').click();
+  await expect(picker).toHaveText('OpenWrt');
+  await expect(picker).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('[data-platform-title]')).toHaveText('OpenWrt');
+  await page.setViewportSize({ width: 768, height: 844 });
+  await expect(picker).toBeHidden();
+  await expect(page.locator('[data-platform=openwrt]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.locator('[data-platform=docker]').click();
+  await page.setViewportSize({ width: 360, height: 844 });
+  await expect(picker).toHaveText('Docker');
 });
 
 test('query selection and legacy platform links recover predictably', async ({
@@ -150,7 +182,7 @@ test('query selection and legacy platform links recover predictably', async ({
   await page.goto('/?platform=linux&variant=arm64#devices');
   await expect(page.locator('[data-method-panel=software]')).toBeVisible();
   await expect(page.locator('.install-branches')).toHaveCount(0);
-  await page.locator('[data-platform="windows"]').click();
+  await choosePlatform(page, 'windows');
   await expect(page.locator('[data-selection-status]')).toBeHidden();
 });
 
@@ -233,6 +265,9 @@ test('keyboard selection, step focus and audience installation link', async ({
 }) => {
   await page.goto('/#devices');
   const button = page.locator('[data-platform="windows"]');
+  const control = await platformControl(page, 'windows');
+  await control.focus();
+  if (!(await button.isVisible())) await page.keyboard.press('Enter');
   await button.focus();
   await page.keyboard.press('Enter');
   await expect(button).toHaveAttribute('aria-pressed', 'true');

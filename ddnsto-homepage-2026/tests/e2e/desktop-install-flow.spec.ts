@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { wgetCommand, downloadCommand } from '../../src/content/installMethods';
 import {
+  choosePlatform,
   authenticatedCommand,
   mockInstallScan,
   TEST_DEVICE_TOKEN,
@@ -101,7 +102,7 @@ test('desktop installation order, script steps and authenticated AI copy', async
   );
   await expect(ai.locator('[data-flow-output]')).not.toHaveValue(/"token"/);
   await ai.getByRole('button', { name: '关闭扫码弹窗' }).click();
-  await page.locator('[data-platform=linux]').click();
+  await choosePlatform(page, 'linux');
   await expect(ai.locator('[data-flow-output]')).toHaveValue('');
   await expect(page.locator('[data-method-panel=software]')).toBeVisible();
   await expect(
@@ -133,7 +134,7 @@ test('copy denial remains truthful and cancelling QR discards late responses', a
   );
   await expect(flow.locator('[data-flow-panel="0"]')).toBeVisible();
   await flow.getByRole('button', { name: '关闭扫码弹窗' }).click();
-  await page.locator('[data-platform=macos]').click();
+  await choosePlatform(page, 'macos');
   await page.locator('[data-method=script]').click();
   await page.route('**/api/auth/install-scan/status/', (route) =>
     route.fulfill({ json: { status: 'pending' } }),

@@ -355,7 +355,7 @@
   }
   .audience-tabs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
   .audience-tabs button {
@@ -377,7 +377,25 @@
     line-height: 36px;
   }
   .audience-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+    gap: 4px;
+  }
+  .audience-tabs button {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 48px;
+    padding: 6px 2px;
+    gap: 4px;
+    border-radius: 10px;
+    line-height: 18px;
+    text-align: center;
+  }
+  .audience-icon {
+    padding: 5px;
+  }
+  .audience-icon svg {
+    width: 18px;
+    height: 18px;
   }
   .audience-card {
     padding: 20px;
@@ -394,9 +412,6 @@
   }
 }
 @media (max-width: 500px) {
-  .audience-tabs button {
-    flex-direction: column;
-  }
   .audience-card {
     min-height: 0;
   }
@@ -410,5 +425,15 @@
   }
   .audience-demo-body {
     height: 170px;
+  }
+}
+@media (max-width: 359px) {
+  .audience-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .audience-tabs button {
+    flex-direction: row;
+    padding-inline: 4px;
+    gap: 6px;
   }
 }
