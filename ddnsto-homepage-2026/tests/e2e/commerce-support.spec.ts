@@ -81,9 +81,10 @@ test('nonmodal customer dialog and mobile support stay reachable in a compact fi
   );
   await expect(ticket).toHaveAttribute('target', '_blank');
   await expect(ticket).toBeInViewport();
-  const url = new URL((await ticket.getAttribute('href'))!);
-  expect(url.origin + url.pathname).toBe('https://www.koolcenter.com/login');
-  expect(url.searchParams.get('redirect')).toBe('/new-topic?category_id=97');
+  await expect(ticket).toHaveAttribute(
+    'href',
+    'https://www.koolcenter.com/t/topic/32939',
+  );
   if (mobile) await page.keyboard.press('Escape');
   if ((page.viewportSize()?.width ?? 1440) < 768) {
     const toolbar = page.locator('.support-launchers');
