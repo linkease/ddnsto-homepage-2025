@@ -149,7 +149,7 @@ export class TokenScanDialog extends HTMLElement {
       state.phase === 'loading'
         ? '正在获取二维码…'
         : state.phase === 'scanning'
-          ? '请用微信扫码确认账号；微信内可长按二维码识别。'
+          ? '请用微信扫码确认账号，未注册账号将自动注册；微信内可长按二维码识别。'
           : state.phase === 'syncing'
             ? '正在获取设备令牌…'
             : state.phase === 'expired'

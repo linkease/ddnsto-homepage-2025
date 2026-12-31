@@ -290,7 +290,7 @@ export class DesktopInstallFlow extends HTMLElement {
         : state.phase === 'expired'
           ? '二维码已过期，请重新扫码。'
           : state.phase === 'scanning'
-            ? '用微信扫一扫，或在微信内长按二维码识别。'
+            ? '请用微信扫码确认账号，未注册账号将自动注册；微信内可长按二维码识别。'
             : state.phase === 'syncing'
               ? '正在确认账号…'
               : '正在获取二维码…';

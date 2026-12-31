@@ -164,6 +164,9 @@ test('扫码弹窗可见地淡出，关闭后可重新打开并继续扫码', as
   const qr = dialog.locator('[data-flow-qr]');
   await opener.click();
   await expect(qr).toBeVisible();
+  await expect(dialog.locator('[data-flow-auth-status]')).toContainText(
+    '未注册账号将自动注册',
+  );
   await expect(dialog).toHaveCSS('opacity', '1');
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();

@@ -34,6 +34,9 @@ test('homepage QR login renders the device token, clears on cancel and does not 
     .click();
   const dialog = page.getByRole('dialog', { name: '微信扫码确认账号' });
   await expect(dialog.locator('[data-login-qr]')).toBeVisible();
+  await expect(dialog.locator('[data-auth-status]')).toContainText(
+    '未注册账号将自动注册',
+  );
   expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
   await expect(page.locator('[data-login-qr]')).toHaveAttribute(
     'src',

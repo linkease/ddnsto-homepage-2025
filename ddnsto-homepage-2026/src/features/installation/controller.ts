@@ -493,7 +493,8 @@ export class InstallationGuide extends HTMLElement {
     this.setScan('scanning');
     const messages = {
       loading: '正在检查登录状态并获取二维码…',
-      scanning: '请用微信扫码确认账号；微信内可长按二维码识别。',
+      scanning:
+        '请用微信扫码确认账号，未注册账号将自动注册；微信内可长按二维码识别。',
       syncing: '正在确认登录并获取设备令牌…',
       expired: '二维码已过期，请刷新二维码。',
       error: state.phase === 'error' ? state.message : '',

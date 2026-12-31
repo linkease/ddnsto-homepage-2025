@@ -90,7 +90,7 @@ test('QR renders, close cancels polling and late credentials cannot reappear', a
     'rgb(255, 255, 255)',
   );
   await expect(dialog.locator('[data-token-auth-status]')).toHaveText(
-    '请用微信扫码确认账号；微信内可长按二维码识别。',
+    '请用微信扫码确认账号，未注册账号将自动注册；微信内可长按二维码识别。',
   );
   await page.mouse.click(2, 2);
   await expect(dialog).not.toBeVisible();

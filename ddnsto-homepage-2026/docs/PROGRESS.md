@@ -1,5 +1,11 @@
 # 开发进度
 
+## 2026-12-31 安装扫码首次注册
+
+官网安装命令、桌面引导与领取令牌的扫码提示统一说明未注册微信会自动注册。沿用与 GUI 共用的 install-scan 协议及 OpenWrt 绑定使用的共享 SSO 注册、Player 同步逻辑；不增加注册接口、不修改控制台登录、不轮换已有账号令牌。同步修正安装扫码文档中旧 SSO 事务归属，当前由管理端持有 InstallScanGrant。
+
+管理端 30 项回归已通过，包含首次账号、昵称缺失、重复扫码以及真实 SSO 回调到安装令牌兑换（仅外部微信 OAuth 模拟）。新增官网三类扫码提示测试已在旧实现上验证失败。`npm run validate` 通过（类型检查、格式、构建、29 项基础测试）；`install-auth.spec.ts`、`token-dialog.spec.ts`、`desktop-install-flow.spec.ts` 桌面/手机共 24 项浏览器测试通过。本环境 Astro CLI 未采用传入的端口，浏览器验证用同项目依赖的 `dev({server:{host:'127.0.0.1',port:16208}})` 启动，并通过临时 Playwright 配置复用原项目的全部断言和设备设置。未部署正式环境，真人微信授权及跨端连续扫码仍需验收。
+
 ## 2026-12-30 提交工单链接
 
 按用户指定地址，将桌面、手机及无脚本导航的「提交工单」统一改为 https://www.koolcenter.com/t/topic/32939 ，保留新标签页打开。
@@ -1529,3 +1535,10 @@ Windows、macOS、Linux 默认展示「软件安装／推荐」，macOS/Linux �
 用户截图指出第三步按钮文字与青色背景同色。定位为安装区通用规则 `#devices .install-guide a` 及其 hover 覆盖了组件文字颜色；为 GUI 控制台 CTA 增加限定在该组件内的高优先级样式，默认/悬停/聚焦使用深色文字，悬停调整背景，不改变其他链接样式。
 
 浏览器颜色断言先失败并观察到 rgb(0,240,255)，修复后 Windows/macOS/Linux 的桌面和移动共6项 GUI 回归通过。3003 预览五种宽度逐一验证三个平台第三步，无横向溢出；检查390/1440截图确认「打开控制台」清晰可见。npm run validate 通过（28项基础测试）。预览已热更新，未发布生产页面。此次改动仅修复三个共享 GUI 引导的按钮；此前改动范围是首页电脑与通用环境三入口及跳转到它们的首屏链接，其他设备和独立文档未替换为 GUI 下载。
+
+
+### 2026-12-31 安装扫码测试部署
+
+测试入口为 https://homepage.toany.net ，使用 SITE_ENV=test 构建。原 web.toany.net 备案旧官网保持不变。新入口静态目录为 tx-nj-02 的 /home/ddnsto/releases/install-homepage-20261231/site，Nginx 配置 /etc/nginx/conf.d/homepage-registration-test.conf；仅 install-scan 的 start/status/redeem/cancel 四个接口转发至现有测试管理端，其余 /api/ 返回 404，设置 noindex 和 no-store。页面及 robots.txt 公网内容哈希与本地构建一致，实际创建、等待及取消扫码会话通过；真人微信注册尚待验收。
+
+初始测试产物同步至共享 py-static 时保留 app、bind 等独立入口及 GUI 更新源，305 个文件校验通过，13 个独立入口锚点哈希不变；备份在 /home/ddnsto/releases/install-homepage-20261231/backup。撤回独立测试入口可移除上述新增 Nginx 配置并通过 nginx -t 后重新加载，不影响旧官网或扫码服务。本轮未发布正式官网。
